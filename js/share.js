@@ -9,7 +9,7 @@
 //   #playground?m=sound&f=tune&v=shaped&b=8&a=1&h=1&t=0.3
 //
 // f sound, v version playing, b bits, a amount of noise (0–1), h shaping (0–1),
-// t moment (0–1). The volume is left out: a link shouldn't make anything loud.
+// t moment (0–1), s=1 when Soften highs is on. The volume is left out: a link shouldn't make anything loud.
 //
 // A reader's own photo or sound can't travel in a link, so it's left out.
 //
@@ -71,6 +71,7 @@ export function encodeSound(state) {
   if (has(SOUNDS, state.sound)) p.set("f", state.sound);
   p.set("v", state.method);
   writeNumbers(p, SOUND_NUMBERS, state);
+  if (state.soft) p.set("s", "1");
   return p.toString();
 }
 
@@ -79,5 +80,6 @@ export function decodeSound(query) {
   if (has(SOUNDS, p.get("f"))) out.sound = p.get("f");
   if (has(VERSIONS, p.get("v"))) out.method = p.get("v");
   readNumbers(p, SOUND_NUMBERS, out);
+  if (p.has("s")) out.soft = p.get("s") === "1";
   return out;
 }

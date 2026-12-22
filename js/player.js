@@ -1,10 +1,11 @@
 // Playing and capturing sound. Only one sound plays at a time across the page,
 // nothing plays until the reader asks, and it never gets louder than CEILING.
 
-import { level, RATE, SECONDS, setRate } from "./sound.js";
+import { level, RATE, SECONDS, setRate, SOFT } from "./sound.js";
 
 const CEILING = 0.6;
 const FADE = 0.02;  // seconds: long enough to hide clicks
+const FADE_IN = 1;  // seconds, when a sound starts
 
 let context, stopOther;
 
@@ -43,17 +44,58 @@ export class Player {
   /** onStop is called when something else on the page starts playing. */
   constructor(onStop) {
     this.onStop = onStop;
-    this.volume = 0.4;
+    this.volume = 0.5;
+    this.soft = false;
   }
 
   get playing() { return !!this.source; }
 
-  /** Start, or swap to other samples at the same moment. `from` is 0–1. */
-  play(samples, from) {
+  /**
+   * What every sound goes through on its way out: Soften highs, then the
+   * volume. The filter always runs, and `soft` picks which path is heard.
+   */
+  connect(ctx) {
+    this.out = ctx.createGain();
+    this.out.connect(ctx.destination);
+    this.dry = ctx.createGain();
+    this.wet = ctx.createGain();
+    this.dry.connect(this.out);
+    this.wet.connect(this.out);
+    this.input = ctx.createGain();
+    this.input.connect(this.dry);
+    let last = this.input;
+    if (SOFT < RATE / 2) {
+      // Two filters in a row make a fourth-order Butterworth. Their Q is in dB.
+      for (const q of [0.5412, 1.3066]) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = SOFT;
+        filter.Q.value = 20 * Math.log10(q);
+        last.connect(filter);
+        last = filter;
+      }
+    }
+    last.connect(this.wet);
+    this.out.gain.value = this.loudness();
+    this.dry.gain.value = this.soft ? 0 : 1;
+    this.wet.gain.value = this.soft ? 1 : 0;
+  }
+
+  /**
+   * Start, or swap to other samples at the same moment. `from` is 0–1.
+   * Starting fades in gently. Swaps and jumps are quick, and join in with a
+   * fade that's still under way.
+   */
+  play(samples, from, starting = false) {
     const ctx = ready();
-    if (!this.playing) {
+    if (!this.out) this.connect(ctx);
+    if (starting) {
       if (stopOther && stopOther !== this.onStop) stopOther();
       stopOther = this.onStop;
+      this.fade = ctx.createGain();
+      this.fade.gain.setValueAtTime(0, ctx.currentTime);
+      this.fade.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
+      this.fade.connect(this.input);
     }
     const at = this.playing ? this.position() : from;
     this.silence();
@@ -65,8 +107,8 @@ export class Player {
     this.source.loop = true;
     this.gain = ctx.createGain();
     this.gain.gain.setValueAtTime(0, ctx.currentTime);
-    this.gain.gain.linearRampToValueAtTime(this.loudness(), ctx.currentTime + FADE);
-    this.source.connect(this.gain).connect(ctx.destination);
+    this.gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE);
+    this.source.connect(this.gain).connect(this.fade);
     this.source.start(0, at * this.length);
     this.zero = ctx.currentTime - at * this.length;
   }
@@ -76,8 +118,17 @@ export class Player {
 
   setVolume(v) {
     this.volume = v;
-    if (this.playing) this.gain.gain.setTargetAtTime(this.loudness(), context.currentTime, 0.02);
+    this.ease(this.out, this.loudness());
   }
+
+  /** Turn Soften highs on or off. */
+  setSoft(on) {
+    this.soft = on;
+    this.ease(this.dry, on ? 0 : 1);
+    this.ease(this.wet, on ? 1 : 0);
+  }
+
+  ease(node, to) { node?.gain.setTargetAtTime(to, context.currentTime, 0.02); }
 
   /** How far through, 0–1. */
   position() { return (((context.currentTime - this.zero) / this.length) % 1 + 1) % 1; }

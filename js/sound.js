@@ -229,13 +229,27 @@ const threshold = f => {
  */
 export const hearing = f => 10 ** ((threshold(1000) - threshold(f)) / 10);
 
+/** Where Soften highs starts to turn pitches down, in Hz. */
+export const SOFT = 10000;
+
+/**
+ * How much power Soften highs lets through at a pitch, 0-1. This is the same
+ * fourth-order Butterworth filter that player.js plays through.
+ */
+export function softened(f) {
+  if (SOFT >= RATE / 2) return 1;  // nothing that high to turn down
+  const warp = v => Math.tan((Math.PI * Math.min(v, RATE * 0.4999)) / RATE);
+  return 1 / (1 + (warp(f) / warp(SOFT)) ** 8);
+}
+
 /** How loud the difference between two sounds is: { plain, heard } in dB. */
-export function mistake(original, rounded, centre) {
+export function mistake(original, rounded, centre, soft = false) {
   const power = spectrum(j => rounded[j] - original[j], original.length, centre, 10);
   let plain = 0, heard = 0;
   for (let i = 2; i < power.length; i++) {  // the first two are below any note
-    plain += power[i];
-    heard += power[i] * hearing(hertz(i));
+    const p = soft ? power[i] * softened(hertz(i)) : power[i];
+    plain += p;
+    heard += p * hearing(hertz(i));
   }
   // 1.5 allows for how the window spreads each pitch over its neighbours.
   return { plain: dB(plain / 1.5), heard: dB(heard / 1.5) };

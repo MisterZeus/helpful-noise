@@ -177,7 +177,13 @@ waveform and frequency displays, and the stage 3 simulations.
   The dial has stick-slip friction on a springy shaft. Both are to scale with
   each other, not with any real device.
 - **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
-  fade in and out, and play only one demo at a time.
+  fade in and out, and play only one demo at a time. Volume starts at 50%. A
+  sound takes one second to fade in when it starts, but swaps are quick.
+- **Soften highs.** An optional low-pass filter at 10,000 Hz (fourth-order
+  Butterworth), off at first so readers hear exactly what was rounded. It works on
+  every version, the charts and the readout. Measured at 2-3 bits with A-weighting,
+  as the noise is loud there: 7-9 dB quieter for shaped noise, 1 dB for random
+  noise, almost nothing for plain rounding.
 - **Flicker safety.** No large area may flash more than three times a second.
   Section 9 starts paused. Its one flashing light is 64 px across, and in the
   picture dots of 3 px or less change at different moments, never together.
