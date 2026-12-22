@@ -67,7 +67,7 @@ export class Demo {
       warning.className = "flash-warning";
       warning.id = `flash-warning-${++warnings}`;
       warning.textContent = "Warning: flashing images";
-      row.append(warning);
+      this.animateButton.before(warning);  // read before the button it warns about
       this.animateButton.setAttribute("aria-describedby", warning.id);
     }
     this.button(this.$(".readout .actions"), "Reset", () => {

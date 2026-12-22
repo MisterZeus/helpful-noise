@@ -167,7 +167,7 @@ waveform and frequency displays, and the stage 3 simulations.
   Section 9 starts paused. Its one flashing light is 64 px across, and in the
   picture dots of 3 px or less change at different moments, never together.
 - **Flashing warning.** Both demos in section 9 have a yellow "Warning: flashing
-  images" label beside Play. Any later demo that flickers needs it too.
+  images" label to the left of Play. Any later demo that flickers needs it too.
 - **Accessibility.** As Colour Dots: labels, focus rings, contrast, and
   stillness under `prefers-reduced-motion`. Every sound demo also has a visual.
 

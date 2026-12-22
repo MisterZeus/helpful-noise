@@ -78,7 +78,7 @@ export class SoundSection extends Demo {
     document.addEventListener("visibilitychange", () => { if (document.hidden && this.playing) this.stop(); });
   }
 
-  get playLabel() { return "Play"; }
+  get playLabel() { return "Play Sound"; }
   watched() { return this.wave; }
   touched() {}  // the sliders change the sound as it plays
 
