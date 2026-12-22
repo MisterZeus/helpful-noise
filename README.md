@@ -4,9 +4,8 @@ A scrollable, interactive web page about dithering: why adding a little noise
 before rounding keeps detail that rounding alone would destroy. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots).
 
-See [PLAN.md](PLAN.md) for the plan. Sections 1 to 7 are
-built: one grey, noise, a gradient, photos, patterns, error diffusion and blue
-noise. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
+See [PLAN.md](PLAN.md) for the plan. Sections 1 to 10,
+the image part, are built. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
 
 No build step. ES modules need HTTP, so to run it locally:
 
@@ -24,6 +23,8 @@ python3 -m http.server
 | `js/section.js` | Sections 1 and 2: one flat grey |
 | `js/picture-sections.js` | Section 3's gradient, and the photo with a divider (sections 4 to 7) |
 | `js/pattern-sections.js` | The small demos in sections 5 to 7 |
+| `js/more-pictures.js` | Sections 8 to 10: colours, dither over time, JPEG |
+| `js/palettes.js` | Colour palettes, and rounding to them |
 | `js/methods.js` | Every way of rounding a picture, by name |
 | `js/patterns.js`, `js/blue-noise.js` | Bayer, halftone and blue-noise tiles |
 | `js/dither.js` | The maths: noise, rounding, error diffusion, measuring the mistake |

@@ -1,5 +1,5 @@
 // Demo: what every section's picture area shares. State, controls, the
-// buttons, Reset, Animate!, Squint, and redrawing only while on screen.
+// buttons, Reset, Animate!, Squint, and not drawing until scrolled near.
 //
 // A subclass sets up its canvases in `build(stage)` and draws in `draw()`.
 // `animate(seconds)` changes the state for Animate!, and may be left out.
@@ -16,7 +16,8 @@ export class Demo {
     this.config = config;
     this.state = { ...config.state };
     this.initial = { ...this.state };
-    this.visible = false;
+    this.visible = false;  // the picture is on screen (Animate! waits for this)
+    this.near = false;     // the demo has come close to the screen, so it draws
     const stage = document.createElement("div");
     stage.className = "stage";
     root.append(stage);
@@ -28,23 +29,34 @@ export class Demo {
       this.visible = e.isIntersecting;
       if (this.visible) this.schedule();
     }).observe(observed);
-    this.schedule();
+    const near = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      this.near = true;
+      this.schedule();
+    }, { rootMargin: "1000px" });
+    near.observe(stage);
   }
+
+  get playLabel() { return "Animate!"; }
 
   $(selector) { return this.stage.querySelector(selector); }
 
   buildControls(descriptors) {
     const el = this.$(".controls");
     this.controls = descriptors.map(d =>
-      ui[d.kind](el, this.state, d, key => { this.stop(); this.changed(key); }));
+      ui[d.kind](el, this.state, d, key => { this.touched(); this.changed(key); }));
   }
+
+  /** The reader took hold of something, which ends Animate!. */
+  touched() { this.stop(); }
 
   /** A control moved. Subclasses can react to particular keys. */
   changed() { this.schedule(); }
 
   buildButtons() {
     const row = this.$(".canvas-actions");
-    this.animateButton = this.button(row, "Animate!", () => (this.playing ? this.stop() : this.play()));
+    this.animateButton = this.button(row, this.playLabel, () => (this.playing ? this.stop() : this.play()));
     this.button(this.$(".readout .actions"), "Reset", () => {
       this.stop();
       Object.assign(this.state, this.initial);
@@ -96,10 +108,11 @@ export class Demo {
 
   stop() {
     this.playing = false;
-    this.animateButton.textContent = "Animate!";
+    this.animateButton.textContent = this.playLabel;
   }
 
   schedule() {
+    if (!this.near) return;
     this.frame ??= requestAnimationFrame(() => { this.frame = null; this.draw(); });
   }
 }
@@ -121,13 +134,18 @@ const small = document.createElement("canvas");
  * Paint dots onto a canvas. shadeAt(i) gives dot i's grey as 0–255.
  * With clipX (0–1), only paint to the right of that share of the width.
  */
-export function paint(canvas, { cell, cols, rows }, shadeAt, clipX = 0) {
+export function paint(canvas, size, shadeAt, clipX = 0) {
+  paintPixels(canvas, size, i => 0xff000000 | (shadeAt(i) * 0x010101), clipX);
+}
+
+/** The same in colour: pixelAt(i) gives dot i as 0xAABBGGRR. */
+export function paintPixels(canvas, { cell, cols, rows }, pixelAt, clipX = 0) {
   small.width = cols;
   small.height = rows;
   const sctx = small.getContext("2d");
   const img = sctx.createImageData(cols, rows);
   const px = new Uint32Array(img.data.buffer);
-  for (let i = 0; i < px.length; i++) px[i] = 0xff000000 | (shadeAt(i) * 0x010101);
+  for (let i = 0; i < px.length; i++) px[i] = pixelAt(i);
   sctx.putImageData(img, 0, 0);
   const ctx = canvas.getContext("2d");
   ctx.save();

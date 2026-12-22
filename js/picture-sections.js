@@ -1,4 +1,5 @@
-// Section 3's gradient, and the picture with a divider used by sections 4 to 7.
+// Section 3's gradient, and the picture with a divider used by sections 4 to 7
+// (and extended by sections 8 to 10).
 //
 // State: count (number of shades), noise (0–1; 1 is as wide as the gap between
 // neighbouring shades), dot (CSS pixels per dot), blur (Squint). Pictures add
@@ -100,14 +101,7 @@ export class PictureSection extends Demo {
       <div class="canvas-actions"></div>
       <div class="controls"></div>${COMPARE_READOUT}`;
     this.canvas = this.$("canvas");
-    const { against, methods = [], noise } = this.config;
-    this.buildControls([
-      { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) },
-      { kind: "select", key: "against", label: "Compare with", options: menu(against) },
-      { kind: "range", key: "split", label: "Divider", min: 0, max: 1, step: 0.01, format: percent },
-      ...(methods.length ? [{ kind: "select", key: "method", label: this.config.methodLabel, options: menu(methods) }] : []),
-      COUNT, ...(noise ? [NOISE] : []), DOT, BLUR,
-    ]);
+    this.buildControls(this.controlList());
     this.buildButtons();
     this.buildUpload();
     this.buildSquint(5);
@@ -119,6 +113,22 @@ export class PictureSection extends Demo {
       if (this.state.picture === "own") this.load();
     });
     this.load();
+  }
+
+  /** The controls, in order. Sections 8 to 10 swap some of these. */
+  controlList() {
+    const { noise } = this.config;
+    return [...this.basicControls(), COUNT, ...(noise ? [NOISE] : []), DOT, BLUR];
+  }
+
+  basicControls() {
+    const { against, methods = [] } = this.config;
+    return [
+      { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) },
+      { kind: "select", key: "against", label: "Compare with", options: menu(against) },
+      { kind: "range", key: "split", label: "Divider", min: 0, max: 1, step: 0.01, format: percent },
+      ...(methods.length ? [{ kind: "select", key: "method", label: this.config.methodLabel, options: menu(methods) }] : []),
+    ];
   }
 
   watched() { return this.canvas; }
@@ -193,7 +203,7 @@ export class PictureSection extends Demo {
     const move = e => {
       const r = wrap.getBoundingClientRect();
       this.state.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      this.stop();
+      this.touched();
       this.sync();
       this.schedule();
     };
@@ -212,34 +222,65 @@ export class PictureSection extends Demo {
 
   // --- drawing ---------------------------------------------------------------
 
-  draw() {
-    const { count, noise, dot, blur, split, against, method } = this.state;
-    const { canvas } = this;
+  // A subclass can change how a picture is made ready, rounded, measured or
+  // painted by overriding the four methods below.
+
+  prepare(cols, rows) {
+    const light = toDots(this.picture, cols, rows);
+    return { cols, rows, light, mean: average(light) };
+  }
+
+  apply(name, d) { return applyMethod(name, d.light, d.cols, d.rows, this.state); }
+
+  /** Anything besides the method that changes what apply() gives. */
+  settings() { return [this.state.count, this.state.noise]; }
+
+  report(side, shown, d) {
+    this.$(`[data-out=${side}]`).textContent = points(mistakeFromAfar(d.light, shown, d.cols, d.rows));
+  }
+
+  put(shown, size, clipX) { paint(this.canvas, size, i => shown[i], clipX); }
+
+  names() { return METHODS; }
+
+  /** Place the divider and name what's on each side of it. */
+  label() {
+    const { split, against, method } = this.state;
     this.$(".divider").style.left = `${split * 100}%`;
     for (const [side, name] of [["left", against], ["right", method]]) {
-      this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = METHODS[name]));
+      this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = this.names()[name]));
     }
-    const size = fit(canvas, dot);
+  }
+
+  /** The picture as dots, kept until its size or the picture changes. */
+  ready({ cols, rows }) {
+    if (!this.dots || this.dots.cols !== cols || this.dots.rows !== rows) this.dots = this.prepare(cols, rows);
+    return this.dots;
+  }
+
+  finish(d) {
+    this.canvas.style.filter = this.state.blur ? this.squint : "none";
+    this.canvas.parentElement.style.background = greyCss(d.mean);
+  }
+
+  draw() {
+    const { dot, split, against, method } = this.state;
+    this.label();
+    const size = fit(this.canvas, dot);
     if (!this.picture) return;
-    const { cols, rows } = size;
-    if (!this.dots || this.dots.cols !== cols || this.dots.rows !== rows) {
-      const light = toDots(this.picture, cols, rows);
-      this.dots = { cols, rows, light, mean: average(light) };
-    }
+    const d = this.ready(size);
 
     // Moving the divider changes neither side, so only redo a side when its
-    // picture, dots, method, shades or noise change.
-    const d = this.dots;
+    // picture, dots, method or settings change.
     for (const [side, name] of [["left", against], ["right", method]]) {
-      const key = [name, count, noise].join();
+      const key = [name, ...this.settings()].join();
       if (d[side]?.key === key) continue;
-      const shown = applyMethod(name, d.light, cols, rows, { count, noise });
+      const shown = this.apply(name, d);
       d[side] = { key, shown };
-      this.$(`[data-out=${side}]`).textContent = points(mistakeFromAfar(d.light, shown, cols, rows));
+      this.report(side, shown, d);
     }
-    paint(canvas, size, i => d.left.shown[i]);
-    paint(canvas, size, i => d.right.shown[i], split);
-    canvas.style.filter = blur ? this.squint : "none";
-    canvas.parentElement.style.background = greyCss(d.mean);
+    this.put(d.left.shown, size, 0);
+    this.put(d.right.shown, size, split);
+    this.finish(d);
   }
 }

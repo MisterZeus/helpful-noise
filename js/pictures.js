@@ -1,5 +1,6 @@
-// Where pictures come from. Each is kept as amounts of light (black and white),
-// so shrinking it to dots averages light, not sRGB numbers.
+// Where pictures come from. Each is kept as amounts of light, in black and white
+// (and in colour once section 8 asks), so shrinking it to dots averages light,
+// not sRGB numbers.
 
 import { SRGB_TO_LIGHT } from "./dither.js";
 
@@ -69,7 +70,29 @@ export async function readImage(blob) {
       + 0.0722 * SRGB_TO_LIGHT[data[i * 4 + 2]];
   }
   brighten(light);
-  return { light, w: WIDTH, h: HEIGHT };
+  return { light, w: WIDTH, h: HEIGHT, data };
+}
+
+/** A picture's red, green and blue light, as three separate arrays. */
+export function inColour(picture) {
+  if (picture.colour) return picture.colour;
+  const { light, data } = picture;
+  if (!data) return (picture.colour = [light, light, light]);
+  const planes = [0, 1, 2].map(() => new Float32Array(light.length));
+  // Brightened more gently than in black and white, which would wash the colours
+  // out: scale until the brightest colours just reach full light, then lift
+  // the darker ones a little.
+  const strongest = Float32Array.from({ length: 20000 }, (_, n) => {
+    const i = Math.floor((n * light.length) / 20000) * 4;
+    return Math.max(SRGB_TO_LIGHT[data[i]], SRGB_TO_LIGHT[data[i + 1]], SRGB_TO_LIGHT[data[i + 2]]);
+  }).sort();
+  const gain = 1 / Math.max(0.05, strongest[19899]);
+  const lift = Float32Array.from(SRGB_TO_LIGHT, v => Math.min(1, v * gain) ** 0.8);
+  for (let i = 0; i < light.length; i++) {
+    for (let k = 0; k < 3; k++) planes[k][i] = lift[data[i * 4 + k]];
+  }
+  picture.data = null;  // no longer needed
+  return (picture.colour = planes);
 }
 
 /**
@@ -124,7 +147,11 @@ function drawBall() {
       }
     }
   }
-  return { light, w, h };
+  // In colour, an orange ball in a blue room.
+  const inside = i => (((i % w) - cx) / r) ** 2 + ((Math.floor(i / w) - cy) / r) ** 2 < 1;
+  const colour = [[1.75, 0.55], [0.82, 1], [0.35, 2.3]].map(([ball, room]) =>
+    light.map((v, i) => Math.min(1, v * (inside(i) ? ball : room))));
+  return { light, w, h, colour };
 }
 
 /** Black to white, in even steps to the eye. */
@@ -134,5 +161,11 @@ function drawGradient() {
     const s = (i % w) / (w - 1);
     light[i] = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   }
-  return { light, w, h };
+  // In colour, every hue from left to right, paler towards the top.
+  const colour = [0, 1 / 3, 2 / 3].map(shift => light.map((_, i) => {
+    const hue = ((i % w) / w + 1 - shift) % 1, down = Math.floor(i / w) / (h - 1);
+    const full = Math.min(1, Math.max(0, Math.abs(hue * 6 - 3) - 1));
+    return down < 0.5 ? full + (1 - full) * (1 - 2 * down) ** 2 : full * (2 - 2 * down) ** 2;
+  }));
+  return { light, w, h, colour };
 }
