@@ -86,8 +86,8 @@ class PicturePlayground extends PaletteSection {
     return super.ready(size);
   }
   prepare(cols, rows) { return this.isGrey ? grey.prepare.call(this, cols, rows) : super.prepare(cols, rows); }
-  settings() { return [...super.settings(), this.state.count, this.state.noise]; }
-  apply(name, d) { return this.isGrey ? grey.apply.call(this, name, d) : super.apply(name, d); }
+  settings(side) { return [...super.settings(side), this.state.count, this.state.noise]; }
+  apply(name, d, side) { return this.isGrey ? grey.apply.call(this, name, d) : super.apply(name, d, side); }
   report(...args) { return this.isGrey ? grey.report.apply(this, args) : super.report(...args); }
   put(...args) { return this.isGrey ? grey.put.apply(this, args) : super.put(...args); }
   finish(d) {
@@ -222,13 +222,13 @@ const fromSound = ({ sound, method, bits, dither, shaping = 1, at }) => ({ sound
 
 /** Another section's settings, as far as the playground has them. */
 function fromPicture({ picture = "gradient", left = "plain", right = "random", split = 0.5,
-  count = 2, noise = 1, dot = 1.5, blur = false, palette = "grey" }) {
+  count = 2, noise = 1, dot = 1.5, blur = false, palette = "grey", leftMix = "careful", rightMix = "careful" }) {
   const still = { frames: "blue", average: "original" };  // section 9's moving methods
   const pair = [still[left] ?? left, still[right] ?? right];
   // Its opening pair would turn into the same method twice: show one plain.
   if (pair[0] === pair[1] && left !== right) pair[left in still ? 0 : 1] = "plain";
   return {
-    picture, split, count, noise, dot, blur,
+    picture, split, count, noise, dot, blur, leftMix, rightMix,
     left: pair[0],
     right: pair[1],
     palette: palette in PALETTES ? palette : "grey",

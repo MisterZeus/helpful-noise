@@ -71,7 +71,7 @@ const SECTIONS = {
   colours: {
     type: PaletteSection,
     methods: upTo("blue"),
-    state: { picture: "mountains", left: "plain", right: "floyd", palette: "picked", count: 8, split: 0.5, dot: 1.5, blur: false },
+    state: { picture: "mountains", left: "plain", leftMix: "careful", right: "blue", rightMix: "careful", palette: "picked", count: 8, split: 0.5, dot: 1.5, blur: false },
   },
   time: [{
     type: LampDemo,
@@ -108,7 +108,7 @@ const SECTIONS = {
   playground: {
     picture: {
       methods: upTo("blue"),
-      state: { picture: "fox", left: "plain", right: "blue", palette: "grey", count: 2, noise: 1, split: 0.5, dot: 1.5, blur: false },
+      state: { picture: "fox", left: "plain", leftMix: "careful", right: "blue", rightMix: "careful", palette: "grey", count: 2, noise: 1, split: 0.5, dot: 1.5, blur: false },
     },
     sound: {
       versions: ["original", "plain", "dither", "shaped"],

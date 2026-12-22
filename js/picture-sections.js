@@ -252,7 +252,7 @@ export class PictureSection extends Demo {
 
   apply(name, d) { return applyMethod(name, d.light, d.cols, d.rows, this.state); }
 
-  /** Anything besides the method that changes what apply() gives. */
+  /** Anything besides the method that changes what apply() gives for a side. */
   settings() { return [this.state.count, this.state.noise]; }
 
   report(side, shown, d) {
@@ -262,13 +262,14 @@ export class PictureSection extends Demo {
   put(shown, size, clipX) { paint(this.canvas, size, i => shown[i], clipX); }
 
   names() { return METHODS; }
+  nameFor(side, name) { return this.names()[name]; }
 
   /** Place the divider and name what's on each side of it. */
   label() {
     const { split, left, right } = this.state;
     this.$(".divider").style.left = `${split * 100}%`;
     for (const [side, name] of [["left", left], ["right", right]]) {
-      this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = this.names()[name]));
+      this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = this.nameFor(side, name)));
     }
   }
 
@@ -293,9 +294,9 @@ export class PictureSection extends Demo {
     // Moving the divider changes neither side, so only redo a side when its
     // picture, dots, method or settings change.
     for (const [side, name] of [["left", left], ["right", right]]) {
-      const key = [name, ...this.settings()].join();
+      const key = [name, ...this.settings(side)].join();
       if (d[side]?.key === key) continue;
-      const shown = this.apply(name, d);
+      const shown = this.apply(name, d, side);
       d[side] = { key, shown };
       this.report(side, shown, d);
     }

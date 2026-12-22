@@ -100,7 +100,7 @@ function fitToDither(sample, start) {
     let error = 0;
     sample.forEach((want, i) => {
       share.fill(0);
-      for (const k of mixFor(want, list)) share[k] += 1 / MIX;
+      for (const k of mixFor(want, list, TRIAL)) share[k] += 1 / TRIAL;
       const seen = toEye(want);
       mixed.fill(0);
       for (let a = 0; a < n; a++) {
@@ -167,12 +167,18 @@ export function roundColours([r, g, b], palette) {
   return Uint8Array.from(r, (_, i) => nearest(palette, lightToSrgb(r[i]), lightToSrgb(g[i]), lightToSrgb(b[i])));
 }
 
-const MIX = 16;
+// How many parts a mix is made of. One part in 16 is a big step for a dark colour,
+// in amounts of light. 64 is fine enough, and four times the work.
+const MIX = 64;
+const TRIAL = 16;  // enough for judging a palette
 
-/** 16 colours from a palette that average to the one wanted, each making up for the last. */
-function mixFor(want, list) {
+/** The ways to turn a tile's number into a colour, for the pattern methods. */
+export const MIXINGS = { careful: "Careful mix", pair: "Best pair", nudge: "Simple nudge" };
+
+/** Colours from a palette that average to the one wanted, each making up for the last. */
+function mixFor(want, list, parts) {
   const debt = [0, 0, 0], mix = [];
-  for (let n = 0; n < MIX; n++) {
+  for (let n = 0; n < parts; n++) {
     const k = nearest(list, want[0] + debt[0], want[1] + debt[1], want[2] + debt[2]);
     mix.push(k);
     for (let c = 0; c < 3; c++) debt[c] += want[c] - list[k][c];
@@ -181,15 +187,103 @@ function mixFor(want, list) {
 }
 
 /**
- * Dither with a square tile of numbers from 0 to 1 (random, Bayer, blue).
- * For each colour, first find 16 palette colours that average to it, by
- * choosing one at a time and making up for the mistakes so far. Sort them dark
- * to light, and let the tile's number choose one. (Thomas Knoll's method.)
- * An amount below 1 keeps the choice nearer the middle of the 16.
+ * Finds the best two palette colours to mix, for each colour wanted: the closest
+ * mix, with a small penalty for two colours that look far apart, as in Joel
+ * Yliluoma's article. A strong penalty looks smooth but gets the colour wrong.
  */
-export function patternColours([r, g, b], cols, palette, tile, amount = 1) {
+function pairMixer(list) {
+  const PENALTY = 0.01, KEEP = 6;
+  const eye = list.map(toEye), n = list.length, count = (n * (n + 1)) / 2;
+  const first = new Uint8Array(count), second = new Uint8Array(count), apart = new Float64Array(count);
+  let made = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++, made++) {
+      first[made] = i;
+      second[made] = j;
+      apart[made] = PENALTY * eyeGap(eye[i], eye[j]);
+    }
+  }
+  const spread = t => (t > 0 && t < 1 ? Math.abs(t - 0.5) + 0.5 : 0);
+  return want => {
+    // Judging every pair in Oklab is slow. Near the wanted colour, a gap to the
+    // eye is close to a weighted sum of gaps in light, so shortlist with that.
+    const [rr, gg, bb, rg, rb, gb] = eyeWeights(want);
+    const short = [];
+    for (let k = 0; k < count; k++) {
+      const a = list[first[k]], b = list[second[k]];
+      const ar = b[0] - a[0], ag = b[1] - a[1], ab = b[2] - a[2];
+      const wr = want[0] - a[0], wg = want[1] - a[1], wb = want[2] - a[2];
+      const pr = rr * ar + rg * ag + rb * ab, pg = rg * ar + gg * ag + gb * ab, pb = rb * ar + gb * ag + bb * ab;
+      const length = pr * ar + pg * ag + pb * ab;
+      const t = length > 0 ? Math.min(1, Math.max(0, (pr * wr + pg * wg + pb * wb) / length)) : 0;
+      const dr = wr - t * ar, dg = wg - t * ag, db = wb - t * ab;
+      const gap = rr * dr * dr + gg * dg * dg + bb * db * db + 2 * (rg * dr * dg + rb * dr * db + gb * dg * db)
+        + apart[k] * spread(t);
+      if (short.length < KEEP || gap < short[KEEP - 1].gap) {
+        let at = short.length;
+        while (at > 0 && short[at - 1].gap > gap) at--;
+        short.splice(at, 0, { gap, k, t });
+        if (short.length > KEEP) short.pop();
+      }
+    }
+    const seen = toEye(want);
+    let best, parts, least = Infinity;
+    for (const { k, t } of short) {
+      const a = list[first[k]], b = list[second[k]], whole = Math.round(MIX * t), s = whole / MIX;
+      const gap = eyeGap(toEye([0, 1, 2].map(c => a[c] + s * (b[c] - a[c]))), seen) + apart[k] * spread(s);
+      if (gap < least) { least = gap; best = k; parts = whole; }
+    }
+    return Array.from({ length: MIX }, (_, m) => (m < parts ? second[best] : first[best]));
+  };
+}
+
+/**
+ * How much small changes in red, green and blue light show, near one colour: the
+ * six different numbers of the matrix that turns them into a squared Oklab gap.
+ */
+function eyeWeights(at) {
+  const STEP = 1e-3;
+  const base = toEye(at.map(v => v + STEP));  // kept off pure black, where eyes are infinitely sharp here
+  const by = [0, 1, 2].map(c => {
+    const moved = toEye(at.map((v, i) => v + STEP + (i === c ? STEP : 0)));
+    return moved.map((v, i) => (v - base[i]) / STEP);
+  });
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  return [dot(by[0], by[0]), dot(by[1], by[1]), dot(by[2], by[2]), dot(by[0], by[1]), dot(by[0], by[2]), dot(by[1], by[2])];
+}
+
+/**
+ * The old, simple way: add the tile's number to the colour, then round to the
+ * nearest. The nudge is as wide as the biggest gap between the palette's reds,
+ * greens or blues. It works on sRGB numbers, as old software did, and it only
+ * suits a palette whose colours are evenly spread.
+ */
+function nudgeColours([r, g, b], cols, palette, tile, amount) {
+  const size = Math.round(Math.sqrt(tile.length));
+  const reach = [0, 1, 2].map(c => {
+    const v = palette.map(p => p[c]).sort((p, q) => p - q);
+    return amount * v.reduce((most, x, i) => (i ? Math.max(most, x - v[i - 1]) : 0), 0);
+  });
+  return Uint8Array.from(r, (_, i) => {
+    const x = i % cols, y = (i - x) / cols;
+    const t = tile[(y % size) * size + (x % size)] - 0.5;
+    return nearest(palette, lightToSrgb(r[i]) + t * reach[0], lightToSrgb(g[i]) + t * reach[1], lightToSrgb(b[i]) + t * reach[2]);
+  });
+}
+
+/**
+ * Dither with a square tile of numbers from 0 to 1 (random, Bayer, blue).
+ * For each colour, first find 64 palette colours that average to it. The careful
+ * way chooses one at a time, making up for the mistakes so far (Thomas Knoll's
+ * method). Sort them dark to light, and let the tile's number choose one.
+ * An amount below 1 keeps the choice nearer the middle of the 64.
+ */
+export function patternColours(planes, cols, palette, tile, amount = 1, mixing = "careful") {
+  if (mixing === "nudge") return nudgeColours(planes, cols, palette, tile, amount);
+  const [r, g, b] = planes;
   const size = Math.round(Math.sqrt(tile.length));
   const list = light(palette);
+  const mixer = mixing === "pair" ? pairMixer(list) : want => mixFor(want, list, MIX);
   const bright = list.map(c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
   const mixes = new Map();  // colours close enough to look alike share a mix
   const out = new Uint8Array(r.length);
@@ -198,7 +292,7 @@ export function patternColours([r, g, b], cols, palette, tile, amount = 1) {
     const key = (R << 12) | (G << 6) | B;
     let mix = mixes.get(key);
     if (!mix) {
-      mix = mixFor([R, G, B].map(v => SRGB_TO_LIGHT[Math.round((v * 255) / 63)]), list);
+      mix = mixer([R, G, B].map(v => SRGB_TO_LIGHT[Math.round((v * 255) / 63)]));
       mix.sort((p, q) => bright[p] - bright[q]);
       mixes.set(key, mix);
     }

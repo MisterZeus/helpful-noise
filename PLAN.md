@@ -142,8 +142,13 @@ waveform and frequency displays, and the stage 3 simulations.
   from one is checked. The address bar follows along once the reader changes
   something. "Strength" scales the noise, the pattern or the mistake passed on.
 - **Colour.** Error diffusion runs on red, green and blue light. Tiles use Thomas
-  Knoll's method: 16 palette colours that average to the one wanted, sorted dark
-  to light, with the tile choosing between them.
+  Knoll's method: 64 palette colours that average to the one wanted, sorted dark
+  to light, with the tile choosing between them. With 16, dark colours came out
+  coarse: 64 cut the error from afar by a third on the fixed palettes.
+- **Mixing menus.** Seven other ways from Joel Yliluoma's article were measured on
+  2026-12-22. Two were added: Simple nudge, as a "before", and Best pair, for its
+  look. Three-colour, running average, split and ready-made mixes were left out:
+  slower, and no better than Knoll's.
 - **Picking a palette.** Plain rounding gets k-means on sRGB numbers. Dithering
   gets colours fitted to the mixes the dither will make (`fitToDither`), in
   linear light and judged in Oklab, with a small penalty for speckle inspired by
