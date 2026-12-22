@@ -5,8 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–3 built (page shell, header, sections 1–7), live on
-> GitHub Pages. Next: milestone 4.
+> Status: milestones 1–4 built (page shell, header, sections 1–10), live on
+> GitHub Pages. Next: milestone 5, the image playground.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -137,6 +137,11 @@ waveform and frequency displays, and the stage 3 simulations.
   `tools/make-blue-noise.mjs` with the void-and-cluster method.
 - **Error diffusion runs left to right on every row.** Simpler to explain than
   alternating, at the cost of a few more worms. Mistakes at the edges are lost.
+- **Colour.** Error diffusion runs on red, green and blue light. Tiles use Thomas
+  Knoll's method: 16 palette colours that average to the one wanted, sorted dark
+  to light, with the tile choosing between them.
+- **Drawing starts late.** A section draws once it is within 1000 px of the
+  screen, so ten sections don't all work at page load.
 - **JPEG demo.** Use the browser's own encoder. File sizes vary a little
   between browsers, so don't quote exact numbers in the text.
 - **Reader's files and microphone.** Processed on the device, never uploaded.
@@ -145,8 +150,8 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
   fade in and out, and play only one demo at a time.
 - **Flicker safety.** No large area may flash more than three times a second.
-  Section 9 starts paused, keeps the slowed view small and slow, and scatters
-  the switching across pixels instead of flashing them together.
+  Section 9 starts paused. Its one flashing light is 64 px across, and in the
+  picture dots of 3 px or less change at different moments, never together.
 - **Accessibility.** As Colour Dots: labels, focus rings, contrast, and
   stillness under `prefers-reduced-motion`. Every sound demo also has a visual.
 

@@ -1,0 +1,151 @@
+// Colour palettes, and rounding a colour picture to one (section 8).
+//
+// A picture is three arrays of light: red, green and blue. Palettes are lists
+// of [r, g, b] sRGB numbers. A rounded picture is one palette index per dot.
+
+import { KERNELS, lightToSrgb, random, SRGB_TO_LIGHT } from "./dither.js";
+
+const hex = list => list.split(" ").map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
+
+export const PALETTES = {
+  picked: { label: "Picked from the picture" },
+  pure: { label: "8 pure colours", colours: hex("000000 ff0000 00ff00 0000ff ffff00 ff00ff 00ffff ffffff") },
+  cga: { label: "Early PC, 4 colours (CGA)", colours: hex("000000 55ffff ff55ff ffffff") },
+  ega: {
+    label: "Later PC, 16 colours (EGA)",
+    colours: hex("000000 0000aa 00aa00 00aaaa aa0000 aa00aa aa5500 aaaaaa 555555 5555ff 55ff55 55ffff ff5555 ff55ff ffff55 ffffff"),
+  },
+  greens: { label: "Handheld greens, 4 shades", colours: hex("0f380f 306230 8bac0f 9bbc0f") },
+  paper: { label: "E-paper: black, white, red, yellow", colours: hex("000000 ffffff c8102e f2c500") },
+};
+
+/**
+ * Pick the colours that suit a picture best (k-means, on sRGB numbers so that
+ * dark shades get their fair share). The same picture always gives the same list.
+ */
+export function pickColours([r, g, b], count) {
+  const next = random(5), n = Math.min(3000, r.length);
+  const sample = Array.from({ length: n }, () => {
+    const i = Math.floor(next() * r.length);
+    return [lightToSrgb(r[i]), lightToSrgb(g[i]), lightToSrgb(b[i])];
+  });
+  const far = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+  // Start from colours far apart: the darkest, then always the one furthest
+  // from those already chosen.
+  const sum = c => c[0] + c[1] + c[2];
+  let centres = [sample.reduce((a, c) => (sum(c) < sum(a) ? c : a))];
+  const gap = sample.map(c => far(c, centres[0]));
+  while (centres.length < count) {
+    const pick = sample[gap.reduce((best, v, i) => (v > gap[best] ? i : best), 0)];
+    centres.push(pick);
+    sample.forEach((c, i) => (gap[i] = Math.min(gap[i], far(c, pick))));
+  }
+  for (let round = 0; round < 8; round++) {
+    const totals = centres.map(() => [0, 0, 0, 0]);
+    for (const c of sample) {
+      let best = 0;
+      for (let k = 1; k < centres.length; k++) if (far(c, centres[k]) < far(c, centres[best])) best = k;
+      const t = totals[best];
+      t[0] += c[0]; t[1] += c[1]; t[2] += c[2]; t[3]++;
+    }
+    centres = centres.map((c, k) => (totals[k][3] ? totals[k].slice(0, 3).map(v => v / totals[k][3]) : c));
+  }
+  return centres.map(c => c.map(Math.round)).sort((a, b) => sum(a) - sum(b));
+}
+
+const light = palette => palette.map(c => c.map(v => SRGB_TO_LIGHT[v]));
+
+function nearest(list, r, g, b) {
+  let best = 0, least = Infinity;
+  for (let k = 0; k < list.length; k++) {
+    const c = list[k];
+    const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2;
+    if (d < least) { least = d; best = k; }
+  }
+  return best;
+}
+
+/** Plain rounding: the closest-looking colour, judged on sRGB numbers. */
+export function roundColours([r, g, b], palette) {
+  return Uint8Array.from(r, (_, i) => nearest(palette, lightToSrgb(r[i]), lightToSrgb(g[i]), lightToSrgb(b[i])));
+}
+
+const MIX = 16;
+
+/**
+ * Dither with a square tile of numbers from 0 to 1 (random, Bayer, blue).
+ * For each colour, first find 16 palette colours that average to it, by
+ * choosing one at a time and making up for the mistakes so far. Sort them dark
+ * to light, and let the tile's number choose one. (Thomas Knoll's method.)
+ */
+export function patternColours([r, g, b], cols, palette, tile) {
+  const size = Math.round(Math.sqrt(tile.length));
+  const list = light(palette);
+  const bright = list.map(c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+  const mixes = new Map();  // colours close enough to look alike share a mix
+  const out = new Uint8Array(r.length);
+  for (let i = 0; i < out.length; i++) {
+    const R = lightToSrgb(r[i]) >> 2, G = lightToSrgb(g[i]) >> 2, B = lightToSrgb(b[i]) >> 2;
+    const key = (R << 12) | (G << 6) | B;
+    let mix = mixes.get(key);
+    if (!mix) {
+      const want = [R, G, B].map(v => SRGB_TO_LIGHT[Math.round((v * 255) / 63)]);
+      const debt = [0, 0, 0];
+      mix = [];
+      for (let n = 0; n < MIX; n++) {
+        const k = nearest(list, want[0] + debt[0], want[1] + debt[1], want[2] + debt[2]);
+        mix.push(k);
+        for (let c = 0; c < 3; c++) debt[c] += want[c] - list[k][c];
+      }
+      mix.sort((p, q) => bright[p] - bright[q]);
+      mixes.set(key, mix);
+    }
+    const x = i % cols, y = (i - x) / cols;
+    out[i] = mix[Math.min(MIX - 1, Math.floor(tile[(y % size) * size + (x % size)] * MIX))];
+  }
+  return out;
+}
+
+/** Error diffusion in colour: each of red, green and blue passes its mistake on. */
+export function diffuseColours(planes, cols, rows, palette, kernel = KERNELS.floyd) {
+  const [r, g, b] = planes.map(p => Float32Array.from(p));
+  const list = light(palette);
+  const out = new Uint8Array(r.length);
+  // Colours the palette can't mix leave a debt that never clears, so cap it.
+  const cap = v => Math.min(1.25, Math.max(-0.25, v));
+  for (let y = 0, i = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++, i++) {
+      const R = cap(r[i]), G = cap(g[i]), B = cap(b[i]);
+      const k = nearest(list, R, G, B), c = list[k];
+      out[i] = k;
+      for (const [dx, dy, share] of kernel) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= cols || ny >= rows) continue;
+        const j = ny * cols + nx;
+        r[j] += (R - c[0]) * share;
+        g[j] += (G - c[1]) * share;
+        b[j] += (B - c[2]) * share;
+      }
+    }
+  }
+  return out;
+}
+
+/** mistakeFromAfar for colour: the average over red, green and blue. */
+export function colourMistake(planes, shown, palette, cols, rows, block = 12) {
+  const list = light(palette);
+  let total = 0;
+  for (let by = 0; by < rows; by += block) {
+    for (let bx = 0; bx < cols; bx += block) {
+      const d = [0, 0, 0];
+      for (let y = by; y < Math.min(rows, by + block); y++) {
+        for (let x = bx; x < Math.min(cols, bx + block); x++) {
+          const i = y * cols + x, c = list[shown[i]];
+          for (let k = 0; k < 3; k++) d[k] += c[k] - planes[k][i];
+        }
+      }
+      total += Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]);
+    }
+  }
+  return total / (3 * cols * rows);
+}

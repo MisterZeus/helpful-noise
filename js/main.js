@@ -4,6 +4,7 @@
 
 import { GreySection } from "./section.js";
 import { PictureSection, RampSection } from "./picture-sections.js";
+import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
 import { initHero } from "./hero.js";
 import { initAbbrTips } from "./abbr-tips.js";
@@ -66,6 +67,30 @@ const SECTIONS = {
     against: ["random", "bayer8", "floyd", "original"],
     state: { picture: "fox", against: "random", method: "blue", split: 0.5, count: 2, dot: 1.5, blur: false },
   }],
+  colours: {
+    type: PaletteSection,
+    against: ["plain", "original"],
+    methods: ["blue", "bayer8", "random", "floyd"],
+    methodLabel: "Method",
+    state: { picture: "mountains", against: "plain", method: "floyd", palette: "picked", count: 8, split: 0.5, dot: 1.5, blur: false },
+  },
+  time: [{
+    type: LampDemo,
+    title: "One light",
+    state: { grey: 0.3, speed: 6 },
+  }, {
+    type: TimeSection,
+    title: "A whole screen of them",
+    against: ["blue", "average", "original"],
+    state: { picture: "fox", against: "blue", method: "frames", split: 0.5, count: 4, speed: 30, dot: 1.5, blur: false },
+  }],
+  jpeg: {
+    type: JpegSection,
+    against: ["original", "plain"],
+    methods: ["blue", "bayer8", "random", "floyd"],
+    methodLabel: "Dither",
+    state: { picture: "sea", against: "original", method: "blue", split: 0.5, count: 4, quality: 40, match: false, dot: 1.5 },
+  },
 };
 
 initHero(document.querySelector(".hero"));

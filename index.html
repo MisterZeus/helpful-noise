@@ -243,7 +243,89 @@
       </div>
     </section>
 
-    <p class="next">Next: a handful of colours, as on old computers.</p>
+    <section class="demo" data-section="colours">
+      <div class="text">
+        <h2>8. A few colours</h2>
+        <p>
+          Everything so far works in colour too. Give the page a small
+          <strong><abbr title="The list of colours you're allowed to use">palette</abbr></strong> and it mixes the rest out of dots, just as
+          <a href="https://greeky.org/colour-dots/">Colour Dots</a> does.
+        </p>
+        <p>
+          Early computers could only show a few colours at once, often ones
+          nobody would choose. Dithering is how artists got sunsets out of
+          them. GIF pictures still depend on it, because a GIF frame has room
+          for only 256 colours.
+        </p>
+        <p class="hint">
+          With <em>Picked from the picture</em>, the page finds the colours that
+          suit the photo best. See how few you need. Then try the fixed
+          palettes, and see how far black, white, cyan and magenta can go.
+        </p>
+        <p class="hint">
+          Dots can only mix colours that lie <em>between</em> the ones in the
+          palette. Four greens will never make orange, however clever the
+          dithering.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="time">
+      <div class="text">
+        <h2>9. Dither over time</h2>
+        <p>
+          Dots can share the work across time as well as space. A simple
+          <abbr title="Light-emitting diode: a tiny electric light">LED</abbr> is on or off, with nothing between. Switch it on for 30%
+          of the time, fast enough, and your eye sees a steady 30% glow. Many
+          dimmable LED lights work this way.
+        </p>
+        <p>
+          The strip shows when the light is on. It uses the trick from
+          section 6: keep count of the light you owe, and switch on when you
+          owe a full helping.
+        </p>
+        <p class="hint">
+          Press <em>Play</em>, then raise <em>Speed</em> until the flicker
+          turns into a glow. The light is small on purpose, because large
+          flashing areas can be harmful to some people.
+        </p>
+        <p class="hint">
+          The photo does this for every dot, each at its own moment. On the
+          right the grain shimmers and seems to fade. Choose <em>All frames,
+          averaged</em> to see what your eye is working towards. Some cheaper
+          screens use this to show more shades than they really have.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="jpeg">
+      <div class="text">
+        <h2>10. When dither hurts</h2>
+        <p>
+          Dither fixes having too few <em>shades</em>. It doesn't fix having too
+          few <em>bytes</em>, and there it makes things worse.
+        </p>
+        <p>
+          Formats like <strong><abbr title="The usual format for photos, named after the Joint Photographic Experts Group">JPEG</abbr></strong> shrink a photo by
+          describing its smooth areas briefly and dropping faint, fine detail.
+          Dither is nothing <em>but</em> fine detail. The file swells, and
+          what does get dropped leaves smudges and ripples.
+        </p>
+        <p class="hint">
+          Compare the two file sizes. Then tick <em>Same file size</em>, which
+          lowers the dithered picture's quality until it fits, and look at
+          what's left of it. A bigger <em>Dot size</em> lets you see closer.
+        </p>
+        <p class="hint">
+          So dither last, and save the result in a format that keeps every dot,
+          such as PNG or GIF. Video has the same trouble with film grain. Some
+          newer formats remove the grain, send a short description of it, and
+          let your player add fresh grain back.
+        </p>
+      </div>
+    </section>
+
+    <p class="next">Next: a playground with every setting, and then sound.</p>
   </main>
 
   <footer class="site-footer">
