@@ -352,3 +352,14 @@ h2:focus-visible { outline: none; }  /* focused by script, only to move the read
 .tabs button:hover { color: var(--fg); }
 .tabs button[aria-selected="true"] { color: var(--link); border-bottom-color: var(--accent); }
 .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+/* Machines (sections 13 to 15). */
+.machine canvas { image-rendering: auto; }
+.digits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.digits > div {
+  display: grid; justify-items: center; gap: 0.2rem; padding: 1.1rem 0.5rem;
+  border: 1px solid var(--control-border); border-radius: var(--radius);
+}
+.digits output { font-size: clamp(1.8rem, 9vw, 3rem); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.digits div:last-child output { color: var(--link); }
+.digits span { font-size: 0.85rem; color: var(--muted); text-align: center; }
+.next a { color: var(--link); }

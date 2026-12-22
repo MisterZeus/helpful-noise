@@ -5,8 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–6 built: stages 1 and 2 (pictures and sound, sections
-> 1–12, and the playground) are live. Next: milestone 7, the other uses.
+> Status: milestones 1–7 built: all three stages (sections 1–15 and the
+> playground) are live. Left: milestone 8, a final copy edit.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -109,7 +109,7 @@ The playground gains a sound tab.
     reads zero. Shaking it back and forth recovers the slow turn.
     Sliders: turn rate, shake amount.
 15. **Sticky gears.** A dial that sticks, then jumps. Vibration makes it move
-    smoothly. Includes the WWII bomber-computer story if it checks out.
+    smoothly. Tells the bomber-computer tale as "a WW2 story".
 
 ### Always last
 
@@ -161,6 +161,10 @@ waveform and frequency displays, and the stage 3 simulations.
   "As ears hear it" weighs the mistake by the threshold of hearing (Terhardt,
   1979), because A-weighting overrates very high pitches in a faint hiss. All versions are worked out ahead of playing,
   so switching between them carries on from the same moment.
+- **Machines** (`js/machine-maths.js`) are simulated a whole run at a time, in a few
+  milliseconds. The gyro is Adler's equation with a shake that varies at random.
+  The dial has stick-slip friction on a springy shaft. Both are to scale with
+  each other, not with any real device.
 - **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
   fade in and out, and play only one demo at a time.
 - **Flicker safety.** No large area may flash more than three times a second.
@@ -198,8 +202,9 @@ waveform and frequency displays, and the stage 3 simulations.
 
 ## 8. Still to settle
 
-- A reliable source for the WWII bomber-computer story. If none turns up,
-  present it as a story or drop it.
+- Nothing. The bomber-computer tale was checked on 2026-12-22: every telling found
+  goes back to Ken Pohlmann's *Principles of Digital Audio*, with no wartime
+  record, so the page presents it as "a WW2 story" and credits the book.
 
 ## 9. Photos
 
