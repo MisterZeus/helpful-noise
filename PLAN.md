@@ -1,0 +1,188 @@
+# Helpful Noise: Project Plan
+
+A scrollable, interactive web page about dithering: why adding a little noise
+before rounding keeps detail that rounding alone would destroy. It starts with
+one grey value, builds up through images and sound, and ends with machines
+that work better when shaken.
+
+> Status: milestone 1 drafted (page shell, header, sections 1–2). Not published yet.
+
+Planned address: <https://greeky.org/helpful-noise/>
+(repo `MisterZeus/helpful-noise`). Sibling to
+[Colour Dots](https://github.com/MisterZeus/colour-dots), whose style, layout
+and conventions it follows.
+
+---
+
+## 1. Goals
+
+- **One idea, many places.** Every section shows the same thing: round
+  something, see what is lost, add noise, see it come back.
+- **Show, don't tell.** Each section has a live demo and a short explanation.
+- **Each section builds on the one before.**
+- **Plain language**, as in Colour Dots: British spelling, short sentences,
+  technical terms explained with `<abbr title="…">`.
+- **No build step.** Plain HTML, CSS and JavaScript modules on GitHub Pages.
+- **Works on a phone first.**
+
+## 2. Non-goals
+
+- A full catalogue of dithering algorithms.
+- A photo or audio editor. The playground is for exploring.
+- Formulas or code in the main text.
+
+---
+
+## 3. Decisions
+
+| Question | Decision |
+|---|---|
+| Name | Helpful Noise |
+| Order | Images, then audio, then other uses |
+| Release | In stages, publishing each one |
+| Depth | Same as Colour Dots |
+| Header | The title emerges from noise, once, with a Replay button |
+| Accent colour | Teal (Colour Dots is red) |
+| Pictures | Scenes drawn in code, public-domain photos from Wikipedia (nothing obscene or scary), the reader's own photo |
+| Sounds | Generated tones, generated music, the reader's own file or microphone |
+| Low bitrate | Its own section, with a live JPEG quality slider |
+| Other uses | LEDs and screens, coarse sensors, laser gyroscope, sticky gears |
+
+---
+
+## 4. Page structure
+
+### Stage 1: images
+
+1. **Rounding one value.** A flat grey that may only be shown as black or
+   white. It snaps to one or the other, and the original is lost.
+   Sliders: grey level.
+2. **Add noise first.** The same grey, with random noise added before
+   rounding. The share of white pixels now matches the grey.
+   Sliders: grey level, noise amount, Step back, Squint.
+   Too little noise leaves error. With only black and white, too much also
+   pulls every grey towards 50%.
+3. **A gradient.** Many greys at once. Rounding gives bands; noise removes
+   them. Sliders: number of shades, noise amount.
+4. **A picture.** A photo with a before / after divider.
+   Menu: scene, photo, or your own.
+5. **Ordered patterns.** Replace random noise with a repeating grid of
+   thresholds (Bayer). Switch to clustered dots to get halftones, with a link
+   to Colour Dots. Menu: grid size.
+6. **Passing the mistake along.** Error diffusion on a tiny grid, one pixel
+   per step, then on the full picture.
+   Buttons: Step, Play. Menu: Floyd–Steinberg, Atkinson.
+7. **Blue noise.** Random noise without clumps. White and blue noise side by
+   side at the same strength.
+8. **Few colours.** Dither with a limited palette, in the style of old
+   computers and GIFs. Menu: palette. Slider: number of colours.
+9. **Dither over time.** LEDs and screens make in-between shades by
+   switching quickly. A slowed-down view shows how. Slider: speed.
+   See flicker safety in section 5.
+10. **When dither hurts.** Dither fixes too few shades (low bit depth), not
+    heavy compression (low bitrate). The same picture is saved as a JPEG with
+    and without dither, showing both results and their file sizes.
+    Slider: JPEG quality.
+
+An image-only playground closes this stage.
+
+### Stage 2: sound
+
+11. **Hear the rounding.** A tone fades out at low bit depth. It turns harsh,
+    then cuts off. With dither it fades smoothly into a soft hiss. Shows the
+    waveform and the frequencies. Sliders: bits, dither amount.
+12. **Noise shaping.** Move the hiss to pitches the ear notices less: the
+    audio cousin of blue noise. Uses generated music, or the reader's file or
+    microphone.
+
+The playground gains a sound tab.
+
+### Stage 3: everywhere else
+
+13. **A coarse sensor.** A thermometer that reads whole degrees only. With a
+    little noise, averaging many readings finds the value between the steps.
+14. **Laser gyroscope.** At slow turns its two beams lock together and it
+    reads zero. Shaking it back and forth recovers the slow turn.
+    Sliders: turn rate, shake amount.
+15. **Sticky gears.** A dial that sticks, then jumps. Vibration makes it move
+    smoothly. Includes the WWII bomber-computer story if it checks out.
+
+### Always last
+
+16. **Playground.** Image and sound, every setting, with shareable links.
+    Links hold settings only, never the reader's photo or sound.
+
+---
+
+## 5. Technical notes
+
+**Reuse from Colour Dots:** `style.css`, `abbr-tips.js`, `csp-report.js`, the
+slider and menu builders, the section framework (Reset, Animate!, drawing only
+while visible), the link encode / decode approach, and Step back and Squint.
+**New:** the picture ditherers, picture sources, the audio engine, the
+waveform and frequency displays, and the stage 3 simulations.
+
+- **Correct brightness.** Dither in linear light, as Colour Dots mixes it.
+  Otherwise dithered pictures look too bright from a distance.
+- **Sharp pixels.** Draw at whole-number pixel scales. Any browser resizing
+  blurs the pattern and ruins the demo.
+- **Speed.** Error diffusion can't run in parallel. Keep pictures small
+  (about 400 px wide) and move the work to a Web Worker if dragging stutters.
+- **Blue noise.** Ship one small ready-made tile, and record how it was made.
+- **JPEG demo.** Use the browser's own encoder. File sizes vary a little
+  between browsers, so don't quote exact numbers in the text.
+- **Reader's files and microphone.** Processed on the device, never uploaded.
+  Say so beside the button. Ask for the microphone only when tapped, and never
+  play it back live, to avoid feedback.
+- **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
+  fade in and out, and play only one demo at a time.
+- **Flicker safety.** No large area may flash more than three times a second.
+  Section 9 starts paused, keeps the slowed view small and slow, and scatters
+  the switching across pixels instead of flashing them together.
+- **Accessibility.** As Colour Dots: labels, focus rings, contrast, and
+  stillness under `prefers-reduced-motion`. Every sound demo also has a visual.
+
+## 6. Testing
+
+- The average light of a dithered picture matches the original within 1–2
+  levels of 255.
+- Without dither, the rounded tone shows extra frequencies; with dither they
+  are gone.
+- No console errors, and no sideways scrolling at 320, 390, 768 and 1200 px.
+- Playground links round-trip, and bad links are clamped or ignored.
+- Sound works on a real iPhone and a real Android phone.
+
+---
+
+## 7. Milestones
+
+| # | Milestone | Sections |
+|---|---|---|
+| 1 | Repo, page shell, one value | 1–2 |
+| 2 | Gradient and pictures, reader's own photo | 3–4 |
+| 3 | Patterns, error diffusion, blue noise | 5–7 |
+| 4 | Palettes, time, JPEG | 8–10 |
+| 5 | Image playground, header, polish. **Announce stage 1** | 16 |
+| 6 | Sound. **Publish stage 2** | 11–12, 16 |
+| 7 | Other uses. **Publish stage 3** | 13–15 |
+| 8 | Add to greeky.org, preview image, final copy edit | all |
+
+## 8. Still to settle
+
+- A reliable source for the WWII bomber-computer story. If none turns up,
+  present it as a story or drop it.
+
+## 9. Photos
+
+All on Wikimedia Commons, Wikipedia's photo library, and marked public domain
+there. Shortlisted from their file pages; still to be downloaded and looked at.
+Credit each one on the page, though it isn't required.
+
+| Use | File | Credit |
+|---|---|---|
+| Smooth sky (gradients, banding) | [Sunset over the Ross Sea](https://commons.wikimedia.org/wiki/File:Sunset_over_the_Ross_Sea_-_NOAA.jpg) | Michael Van Woert, NOAA |
+| Fine texture (fur) | [Red fox](https://commons.wikimedia.org/wiki/File:Red_fox_furbearing_mammal.jpg) | Lissa Haggblom, U.S. Fish and Wildlife Service |
+| Landscape detail | [Mountain Range - Sunset](https://commons.wikimedia.org/wiki/File:Mountain_Range_-_Sunset.jpg) | Tim Rains, National Park Service |
+
+No portrait of a person: the fox does that job, and a real person's photo
+brings privacy questions that a public-domain mark doesn't settle.
