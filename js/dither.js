@@ -62,22 +62,60 @@ export const shades = count =>
  * Round a picture to a few shades, after adding noise.
  * light: amount of light per dot, cols × rows. palette: shades() of sRGB numbers.
  * amount 0 is plain rounding; 1 is noise as wide as the gap between the two
- * shades either side, which keeps the average light right.
+ * shades either side, which keeps the average light right. noise is a square
+ * of numbers from 0 to 1 (random, or a pattern) that repeats beyond its edges.
  * Returns the sRGB number of each dot.
  */
 export function roundPicture(light, cols, rows, palette, amount, noise) {
   const out = new Uint8Array(cols * rows);
   const levels = Array.from(palette, s => SRGB_TO_LIGHT[s]);
   const top = levels.length - 2;
+  const size = Math.round(Math.sqrt(noise.length));
   for (let y = 0, i = 0; y < rows; y++) {
-    const row = (y % NOISE_SIZE) * NOISE_SIZE;
+    const row = (y % size) * size;
     for (let x = 0; x < cols; x++, i++) {
       const v = light[i];
       let k = 0;
       while (k < top && v >= levels[k + 1]) k++;
       const between = (v - levels[k]) / (levels[k + 1] - levels[k]);
-      const n = noise[row + (x % NOISE_SIZE)] - 0.5;
+      const n = noise[row + (x % size)] - 0.5;
       out[i] = palette[between + amount * n >= 0.5 ? k + 1 : k];
+    }
+  }
+  return out;
+}
+
+/**
+ * Error diffusion: where each dot's mistake goes, as [right, down, share].
+ * Floyd–Steinberg passes all of it on. Atkinson passes on six eighths.
+ */
+export const KERNELS = {
+  floyd: [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]],
+  atkinson: [[1, 0, 1 / 8], [2, 0, 1 / 8], [-1, 1, 1 / 8], [0, 1, 1 / 8], [1, 1, 1 / 8], [0, 2, 1 / 8]],
+};
+
+/**
+ * Round a picture dot by dot, left to right and top to bottom, adding each
+ * dot's mistake to neighbours that haven't been rounded yet. Mistakes that
+ * would land outside the picture are lost. Returns sRGB numbers.
+ */
+export function diffuse(light, cols, rows, palette, kernel) {
+  const out = new Uint8Array(cols * rows);
+  const values = Float32Array.from(light);
+  const levels = Array.from(palette, s => SRGB_TO_LIGHT[s]);
+  const top = levels.length - 2;
+  for (let y = 0, i = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++, i++) {
+      const v = values[i];
+      let k = 0;
+      while (k < top && v >= levels[k + 1]) k++;
+      if (v - levels[k] >= levels[k + 1] - v) k++;
+      out[i] = palette[k];
+      const mistake = v - levels[k];
+      for (const [dx, dy, share] of kernel) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < cols && ny < rows) values[ny * cols + nx] += mistake * share;
+      }
     }
   }
   return out;

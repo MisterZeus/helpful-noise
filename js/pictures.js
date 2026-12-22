@@ -20,11 +20,20 @@ export const PICTURES = {
     credit: "Tim Rains, National Park Service", page: `${COMMONS}Mountain_Range_-_Sunset.jpg`,
   },
   ball: { label: "Drawn ball", draw: drawBall, alt: "A smoothly shaded ball" },
+  gradient: { label: "Gradient", draw: drawGradient, alt: "A smooth gradient from black to white" },
 };
 
 const cache = new Map();
 
-/** Load one of PICTURES. Resolves to { light, w, h }. */
+const listeners = [];
+/** Share the reader's own photo with every section, as the picture "own". */
+export function setOwnPhoto(picture) {
+  cache.set("own", Promise.resolve(picture));
+  listeners.forEach(f => f());
+}
+export const onOwnPhoto = f => listeners.push(f);
+
+/** Load one of PICTURES, or "own". Resolves to { light, w, h }. */
 export function loadPicture(name) {
   if (!cache.has(name)) {
     const p = PICTURES[name];
@@ -114,6 +123,16 @@ function drawBall() {
         light[i] = (0.42 - 0.22 * (y / h)) * (1 - 0.8 * Math.exp(-(sx * sx + sy * sy) * 1.6));
       }
     }
+  }
+  return { light, w, h };
+}
+
+/** Black to white, in even steps to the eye. */
+function drawGradient() {
+  const w = WIDTH, h = HEIGHT, light = new Float32Array(w * h);
+  for (let i = 0; i < light.length; i++) {
+    const s = (i % w) / (w - 1);
+    light[i] = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   }
   return { light, w, h };
 }
