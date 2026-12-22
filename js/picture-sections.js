@@ -10,7 +10,7 @@ import { Demo, fit, paint, percent, points } from "./demo.js";
 import { PX } from "./controls.js";
 import { greyCss, mistakeFromAfar, noiseField, roundPicture, shades } from "./dither.js";
 import { applyMethod, menu, METHODS } from "./methods.js";
-import { loadPicture, onOwnPhoto, PICTURES, readImage, setOwnPhoto, toDots } from "./pictures.js";
+import { forgetOwnPhoto, loadPicture, onOwnPhoto, PICTURES, setOwnPhoto, toDots } from "./pictures.js";
 import { wave } from "./drift.js";
 
 const COUNT = { kind: "range", key: "count", label: "Shades", min: 2, max: 16, format: v => `${v}` };
@@ -109,10 +109,18 @@ export class PictureSection extends Demo {
     this.buildSquint(5);
     this.buildDrag();
     // A photo opened in one section can be chosen in the others too.
-    onOwnPhoto(() => {
+    onOwnPhoto(here => {
       const menu = this.controls[0].input;
-      if (![...menu.options].some(o => o.value === "own")) menu.add(new Option("Your photo", "own"));
-      if (this.state.picture === "own") this.load();
+      const option = [...menu.options].find(o => o.value === "own");
+      if (here && !option) menu.add(new Option("Your photo", "own"));
+      if (!here) option?.remove();
+      this.forget.hidden = !here;
+      if (this.state.picture !== "own") return;
+      if (!here) {
+        this.state.picture = this.initial.picture;
+        this.sync();
+      }
+      this.load();
     });
     this.load();
   }
@@ -150,16 +158,22 @@ export class PictureSection extends Demo {
     const note = document.createElement("p");
     note.className = "upload-note";
     note.setAttribute("role", "status");
-    const usual = "Your photo stays on this device. It is never uploaded.";
+    const usual = "Your photo is never uploaded. This device keeps it for 24 hours.";
     note.textContent = usual;
+    this.forget = this.button(row, "Forget my photo", () => {
+      forgetOwnPhoto();
+      note.textContent = "Your photo has been removed from this device's storage.";
+    });
+    this.forget.hidden = true;
     row.after(note);
     input.addEventListener("change", async () => {
       const file = input.files[0];
       input.value = "";
       if (!file) return;
       try {
-        setOwnPhoto(await readImage(file));
-        note.textContent = usual;
+        const kept = await setOwnPhoto(file);
+        note.textContent = kept ? usual
+          : "Your photo is never uploaded. This browser wouldn't store it, so it's gone when you close the page.";
       } catch {
         note.textContent = "That file couldn't be opened as a picture. Try a JPEG or PNG.";
         return;

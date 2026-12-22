@@ -3,6 +3,7 @@
 // not sRGB numbers.
 
 import { SRGB_TO_LIGHT } from "./dither.js";
+import { forgetPhoto, KEEP_MS, keepPhoto, keptPhoto } from "./own-photo.js";
 
 export const WIDTH = 960, HEIGHT = 720;
 const COMMONS = "https://commons.wikimedia.org/wiki/File:";
@@ -27,12 +28,48 @@ export const PICTURES = {
 const cache = new Map();
 
 const listeners = [];
-/** Share the reader's own photo with every section, as the picture "own". */
-export function setOwnPhoto(picture) {
-  cache.set("own", Promise.resolve(picture));
-  listeners.forEach(f => f());
-}
+/** Called with true when the reader's own photo arrives, and false when it goes. */
 export const onOwnPhoto = f => listeners.push(f);
+
+let expiry, deadline = Infinity;
+function share(picture, left) {
+  cache.set("own", Promise.resolve(picture));
+  clearTimeout(expiry);
+  deadline = Date.now() + left;
+  expiry = setTimeout(forgetOwnPhoto, left);
+  listeners.forEach(f => f(true));
+}
+
+/**
+ * Use the reader's own photo in every section, as the picture "own", and keep
+ * it on this device for 24 hours. Resolves to whether it could be kept.
+ */
+export async function setOwnPhoto(blob) {
+  const canvas = await crop(blob);
+  const picture = read(canvas);
+  const kept = keepPhoto(canvas);
+  share(picture, KEEP_MS);
+  return kept;
+}
+
+/** Bring back a photo kept from an earlier visit, if its time isn't up. */
+export async function restoreOwnPhoto() {
+  const kept = keptPhoto();
+  if (!kept) return;
+  try { share(await readImage(kept.blob), kept.left); } catch { forgetPhoto(); }
+}
+
+export function forgetOwnPhoto() {
+  clearTimeout(expiry);
+  deadline = Infinity;
+  forgetPhoto();
+  if (cache.delete("own")) listeners.forEach(f => f(false));
+}
+
+// Timers stop while a phone sleeps, so check again whenever the page is shown.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() >= deadline) forgetOwnPhoto();
+});
 
 /** Load one of PICTURES, or "own". Resolves to { light, w, h }. */
 export function loadPicture(name) {
@@ -49,7 +86,9 @@ export function loadPicture(name) {
 }
 
 /** Read an image file, cropped to 4:3. It never leaves this device. */
-export async function readImage(blob) {
+export const readImage = async blob => read(await crop(blob));
+
+async function crop(blob) {
   const bmp = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
@@ -62,7 +101,11 @@ export async function readImage(blob) {
   const w = bmp.width * scale, h = bmp.height * scale;
   ctx.drawImage(bmp, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
   bmp.close();
-  const { data } = ctx.getImageData(0, 0, WIDTH, HEIGHT);
+  return canvas;
+}
+
+function read(canvas) {
+  const { data } = canvas.getContext("2d").getImageData(0, 0, WIDTH, HEIGHT);
   const light = new Float32Array(WIDTH * HEIGHT);
   for (let i = 0; i < light.length; i++) {
     light[i] = 0.2126 * SRGB_TO_LIGHT[data[i * 4]]

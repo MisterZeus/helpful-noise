@@ -148,6 +148,9 @@ waveform and frequency displays, and the stage 3 simulations.
   screen, so ten sections don't all work at page load.
 - **JPEG demo.** Use the browser's own encoder. File sizes vary a little
   between browsers, so don't quote exact numbers in the text.
+- **The reader's photo is kept for 24 hours** (`js/own-photo.js`): the 4:3 crop,
+  about 200 KB, in local storage. It goes when its time runs out, at the next
+  visit if the page was closed, or when the reader presses Forget my photo.
 - **Reader's files and microphone.** Processed on the device, never uploaded.
   Say so beside the button. Ask for the microphone only when tapped, and never
   play it back live, to avoid feedback.
