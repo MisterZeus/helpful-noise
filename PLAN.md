@@ -45,6 +45,7 @@ and conventions it follows.
 | Header | The title emerges from noise, once, with a Replay button |
 | Licence | Mozilla Public License 2.0 |
 | Photos in section 4 | Black and white; colour waits for section 8 |
+| Comparing methods | Left and Right method menus, each with every method introduced so far |
 | Accent colour | Teal (Colour Dots is red) |
 | Pictures | Scenes drawn in code, public-domain photos from Wikipedia (nothing obscene or scary), the reader's own photo |
 | Sounds | Generated tones, generated music, the reader's own file or microphone |

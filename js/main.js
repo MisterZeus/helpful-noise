@@ -5,6 +5,7 @@
 import { GreySection } from "./section.js";
 import { PictureSection, RampSection } from "./picture-sections.js";
 import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
+import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
 import { initHero } from "./hero.js";
 import { initAbbrTips } from "./abbr-tips.js";
@@ -29,9 +30,9 @@ const SECTIONS = {
   },
   picture: {
     type: PictureSection,
-    against: ["plain", "original"],
+    methods: upTo("random"),
     noise: true,  // show the Noise slider
-    state: { picture: "fox", against: "plain", method: "random", split: 0.5, count: 2, noise: 1, dot: 1.5, blur: false },
+    state: { picture: "fox", left: "plain", right: "random", split: 0.5, count: 2, noise: 1, dot: 1.5, blur: false },
   },
   patterns: [{
     type: PatternDemo,
@@ -40,10 +41,8 @@ const SECTIONS = {
   }, {
     type: PictureSection,
     title: "On a picture",
-    against: ["random", "plain", "original"],
-    methods: ["bayer2", "bayer4", "bayer8", "halftone"],
-    methodLabel: "Pattern",
-    state: { picture: "fox", against: "random", method: "bayer8", split: 0.5, count: 2, dot: 1.5, blur: false },
+    methods: upTo("halftone"),
+    state: { picture: "fox", left: "random", right: "bayer8", split: 0.5, count: 2, dot: 1.5, blur: false },
   }],
   diffusion: [{
     type: StepDemo,
@@ -52,10 +51,8 @@ const SECTIONS = {
   }, {
     type: PictureSection,
     title: "On a picture",
-    against: ["bayer8", "random", "plain", "original"],
-    methods: ["floyd", "atkinson"],
-    methodLabel: "Method",
-    state: { picture: "fox", against: "bayer8", method: "floyd", split: 0.5, count: 2, dot: 1.5, blur: false },
+    methods: upTo("atkinson"),
+    state: { picture: "fox", left: "bayer8", right: "floyd", split: 0.5, count: 2, dot: 1.5, blur: false },
   }],
   "blue-noise": [{
     type: NoisePair,
@@ -64,15 +61,13 @@ const SECTIONS = {
   }, {
     type: PictureSection,
     title: "On a picture",
-    against: ["random", "bayer8", "floyd", "original"],
-    state: { picture: "fox", against: "random", method: "blue", split: 0.5, count: 2, dot: 1.5, blur: false },
+    methods: upTo("blue"),
+    state: { picture: "fox", left: "random", right: "blue", split: 0.5, count: 2, dot: 1.5, blur: false },
   }],
   colours: {
     type: PaletteSection,
-    against: ["plain", "original"],
-    methods: ["blue", "bayer8", "random", "floyd"],
-    methodLabel: "Method",
-    state: { picture: "mountains", against: "plain", method: "floyd", palette: "picked", count: 8, split: 0.5, dot: 1.5, blur: false },
+    methods: upTo("blue"),
+    state: { picture: "mountains", left: "plain", right: "floyd", palette: "picked", count: 8, split: 0.5, dot: 1.5, blur: false },
   },
   time: [{
     type: LampDemo,
@@ -81,15 +76,13 @@ const SECTIONS = {
   }, {
     type: TimeSection,
     title: "A whole screen of them",
-    against: ["blue", "average", "original"],
-    state: { picture: "fox", against: "blue", method: "frames", split: 0.5, count: 4, speed: 30, dot: 1.5, blur: false },
+    methods: upTo("blue"),
+    state: { picture: "fox", left: "blue", right: "frames", split: 0.5, count: 4, speed: 30, dot: 1.5, blur: false },
   }],
   jpeg: {
     type: JpegSection,
-    against: ["original", "plain"],
-    methods: ["blue", "bayer8", "random", "floyd"],
-    methodLabel: "Dither",
-    state: { picture: "sea", against: "original", method: "blue", split: 0.5, count: 4, quality: 40, match: false, dot: 1.5 },
+    methods: upTo("blue"),
+    state: { picture: "sea", left: "original", right: "blue", split: 0.5, count: 4, quality: 40, match: false, dot: 1.5 },
   },
 };
 

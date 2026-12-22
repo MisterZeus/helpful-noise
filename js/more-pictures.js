@@ -181,7 +181,7 @@ export class LampDemo extends Demo {
 }
 
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
-const TIME_NAMES = { ...METHODS, blue: "One still frame", average: "All frames, averaged", frames: "Changing frames" };
+const TIME_NAMES = { ...METHODS, frames: "Changing frames", average: "All frames, averaged" };
 
 export class TimeSection extends PictureSection {
   names() { return TIME_NAMES; }
@@ -197,11 +197,13 @@ export class TimeSection extends PictureSection {
       <dt>All frames, averaged</dt><dd data-out="all"></dd>`;
   }
 
+  methodMenu() {
+    return [["frames", TIME_NAMES.frames], ["average", TIME_NAMES.average], ...super.methodMenu()];
+  }
+
   controlList() {
-    const list = this.basicControls();
-    list[1] = { ...list[1], options: this.config.against.map(n => [n, TIME_NAMES[n]]) };
     return [
-      ...list,
+      ...this.basicControls(),
       { kind: "range", key: "count", label: "Shades", min: 2, max: 8, format: v => `${v}` },
       {
         kind: "range", key: "speed", label: "Speed", min: 1, max: 60,
@@ -239,7 +241,6 @@ export class TimeSection extends PictureSection {
       d.when[i] = tile[(y % size) * size + (x % size)];
     }
     this.next(d);
-    d.still = d.shown.slice();
   }
 
   // Each frame moves every threshold on by the golden ratio, which spreads any
@@ -272,18 +273,26 @@ export class TimeSection extends PictureSection {
     requestAnimationFrame(step);
   }
 
+  /** One side's shade for each dot: moving, averaged, or a still method. */
+  shadesOf(side, d) {
+    const name = this.state[side];
+    if (name === "frames") return i => d.shown[i];
+    if (name === "average") return i => lightToSrgb(d.sum[i] / d.frames);
+    const key = [name, d.count].join();
+    if (d[side]?.key !== key) d[side] = { key, shown: this.apply(name, d) };
+    const { shown } = d[side];
+    return i => shown[i];
+  }
+
   draw() {
-    const { dot, split, against } = this.state;
+    const { dot, split } = this.state;
     this.label();
     const size = fit(this.canvas, dot);
     if (!this.picture) return;
     const d = this.ready(size);
     if (d.count !== this.state.count) this.begin(d);
-    const left = against === "original" ? i => lightToSrgb(d.light[i])
-      : against === "average" ? i => lightToSrgb(d.sum[i] / d.frames)
-        : i => d.still[i];
-    paint(this.canvas, size, left);
-    paint(this.canvas, size, i => d.shown[i], split);
+    paint(this.canvas, size, this.shadesOf("left", d));
+    paint(this.canvas, size, this.shadesOf("right", d), split);
     this.finish(d);
 
     this.$("[data-out=frames]").textContent = d.frames;
@@ -354,21 +363,21 @@ export class JpegSection extends PictureSection {
   }
 
   async save(d) {
-    const { against, method, quality, match } = this.state;
-    const left = { blob: encode(this.source(against, d), quality), quality };
-    const from = this.source(method, d);
+    const { quality, match } = this.state;
+    const left = { blob: encode(this.source(this.state.left, d), quality), quality };
+    const from = this.source(this.state.right, d);
     const right = match ? this.squeeze(from, left.blob.size) : { blob: encode(from, quality), quality };
     for (const side of [left, right]) side.image = await createImageBitmap(side.blob);
     return { left, right };
   }
 
   draw() {
-    const { dot, split, against, method } = this.state;
+    const { dot, split } = this.state;
     this.label();
     const size = fit(this.canvas, dot);
     if (!this.picture) return;
     const d = this.ready(size);
-    const key = [against, method, ...this.settings()].join();
+    const key = [this.state.left, this.state.right, ...this.settings()].join();
     if (d.key !== key && !this.saving) {
       // Saving takes a moment. If the controls move meanwhile, go again after.
       this.saving = true;
