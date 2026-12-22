@@ -229,6 +229,20 @@ const threshold = f => {
  */
 export const hearing = f => 10 ** ((threshold(1000) - threshold(f)) / 10);
 
+/** A-weighting, the usual measure of how loud each pitch sounds, as a power. */
+const weight = f => {
+  const q = f * f;
+  const a = (12194 ** 2 * q * q) / ((q + 20.6 ** 2) * Math.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2));
+  return (1.2589 * a) ** 2;
+};
+
+/** Roughly how loud a whole sound is, as a power. For matching two sounds. */
+export function loudness(samples) {
+  const stretches = Math.ceil((2 * samples.length) / SIZE);
+  return spectrum(j => samples[j], samples.length, 0, stretches)
+    .reduce((s, v, i) => s + v * weight(hertz(i)), 0);
+}
+
 /** Where Soften highs starts to turn pitches down, in Hz. */
 export const SOFT = 10000;
 

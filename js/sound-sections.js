@@ -1,4 +1,5 @@
 // Sections 11 and 12: a sound rounded to a few steps, to hear and to see.
+// Section 13 (blind-test.js) builds on this.
 //
 // State: sound (a name from SOUNDS, or "own"), method (which version plays),
 // bits, dither (0–1), shaping (0–1), at (the moment shown, 0–1), volume (0–1),
@@ -11,7 +12,7 @@ import { dB, hertz, mistake, RATE, roundSound, SECONDS, softened, SOUNDS, spectr
 const LOW = 60, FLOOR = -100;  // what the pitch chart covers: Hz and dB
 const RECORD_SECONDS = 5;
 
-const BITS = `<abbr title="Binary digits per sample. Each extra bit doubles the number of steps">bits</abbr>`;
+export const BITS = `<abbr title="Binary digits per sample. Each extra bit doubles the number of steps">bits</abbr>`;
 const decibels = v => (v < -99 ? "none" : `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(0)} dB`);
 
 const made = {};
@@ -79,12 +80,17 @@ export class SoundSection extends Demo {
       { kind: "range", key: "volume", label: "Volume", min: 0, max: 1, step: 0.01, format: percent },
       { kind: "toggle", key: "soft", label: `<abbr title="A low-pass filter: it turns down pitches above about 10,000 Hz, in every version">Soften highs</abbr>` },
     ]);
+    this.buildSound();
+  }
+
+  /** The player, its buttons, and stopping it when the reader leaves. */
+  buildSound() {
     this.player = new Player(() => this.stop());
     this.buildButtons();
     this.buildPlaygroundButton();
-    if (takesOwn) this.buildOwn();
+    if (this.config.own) this.buildOwn();
     // Sound shouldn't carry on once its controls are out of reach.
-    new IntersectionObserver(([e]) => { if (!e.isIntersecting && this.playing) this.stop(); }).observe(stage);
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting && this.playing) this.stop(); }).observe(this.stage);
     document.addEventListener("visibilitychange", () => { if (document.hidden && this.playing) this.stop(); });
   }
 
@@ -97,7 +103,7 @@ export class SoundSection extends Demo {
   /** Get ready in small steps, so scrolling never has to wait for all of them. */
   arrive() {
     this.waiting = true;
-    const steps = [tellRate, () => this.original(), () => this.version(this.state.method), () => {
+    const steps = [tellRate, () => this.original(), () => this.current(), () => {
       this.waiting = false;
       this.schedule();
     }];
@@ -115,6 +121,9 @@ export class SoundSection extends Demo {
     return (made[sound] ??= SOUNDS[sound].make());
   }
   length() { return this.near ? this.original().length : RATE * SECONDS; }
+
+  /** What Play Sound plays. */
+  current() { return this.version(this.state.method); }
 
   version(name) {
     const { sound, bits, dither, shaping = 1 } = this.state;
@@ -150,7 +159,7 @@ export class SoundSection extends Demo {
       // Rounding again takes a moment, so do it once per frame at most.
       this.swap ??= requestAnimationFrame(() => {
         this.swap = null;
-        if (this.playing) this.player.play(this.version(this.state.method), this.state.at);
+        if (this.playing) this.player.play(this.current(), this.state.at);
       });
     }
     this.schedule();
@@ -159,7 +168,7 @@ export class SoundSection extends Demo {
   play() {
     this.player.setVolume(this.state.volume);
     this.player.setSoft(this.state.soft);
-    this.player.play(this.version(this.state.method), this.state.at, true);
+    this.player.play(this.current(), this.state.at, true);
     this.playing = true;
     this.animateButton.textContent = "Stop";
     let last = 0;

@@ -1,4 +1,4 @@
-// Sections 13 to 15: dither in machines. The simulations are in
+// Sections 14 to 16: dither in machines. The simulations are in
 // machine-maths.js. Each demo shows its whole run as a chart, and Play replays
 // it with the machine moving.
 
@@ -171,7 +171,7 @@ const pair = (left, right, leftLabel, rightLabel) => `
       <figcaption>${right}</figcaption></figure>
   </div>`;
 
-// --- section 13 --------------------------------------------------------------
+// --- section 14 --------------------------------------------------------------
 
 export class ThermometerDemo extends MachineDemo {
   get machine() {
@@ -204,7 +204,7 @@ export class ThermometerDemo extends MachineDemo {
   }
 }
 
-// --- section 14 --------------------------------------------------------------
+// --- section 15 --------------------------------------------------------------
 
 /** The gyro's glass block: a triangle of light with a beam running each way. */
 function ringLaser(ctx, r, colour, ink) {
@@ -273,7 +273,7 @@ export class GyroDemo extends MachineDemo {
   }
 }
 
-// --- section 15 --------------------------------------------------------------
+// --- section 16 --------------------------------------------------------------
 
 function cog(ctx, r, colour) {
   const teeth = 16, out = r * 0.66, inner = r * 0.54;

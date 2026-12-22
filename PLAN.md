@@ -5,7 +5,7 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: all milestones done. Sections 1–15 and the playground are live, and
+> Status: all milestones done. Sections 1–16 and the playground are live, and
 > the copy, accessibility and speed were reviewed on 2026-12-22.
 
 Planned address: <https://greeky.org/helpful-noise/>
@@ -99,21 +99,25 @@ An image-only playground closes this stage.
     audio cousin of blue noise. Uses generated music, or the reader's file or
     microphone.
 
+13. **Can you really tell?** A blind test: A is the original, B is rounded, X is
+    one of them. Starts at 4 bits and gets harder. Added after reading Monty's
+    "24/192 Music Downloads" (people.xiph.org/~xiphmont/demo/neil-young.html).
+
 The playground gains a sound tab.
 
 ### Stage 3: everywhere else
 
-13. **A coarse sensor.** A thermometer that reads whole degrees only. With a
+14. **A coarse sensor.** A thermometer that reads whole degrees only. With a
     little noise, averaging many readings finds the value between the steps.
-14. **Laser gyroscope.** At slow turns its two beams lock together and it
+15. **Laser gyroscope.** At slow turns its two beams lock together and it
     reads zero. Shaking it back and forth recovers the slow turn.
     Sliders: turn rate, shake amount.
-15. **Sticky gears.** A dial that sticks, then jumps. Vibration makes it move
+16. **Sticky gears.** A dial that sticks, then jumps. Vibration makes it move
     smoothly. Tells the bomber-computer tale as "a WW2 story".
 
 ### Always last
 
-16. **Playground.** Image and sound, every setting, with shareable links.
+17. **Playground.** Image and sound, every setting, with shareable links.
     Links hold settings only, never the reader's photo or sound.
 
 ---
@@ -172,6 +176,12 @@ waveform and frequency displays, and the stage 3 simulations.
   "As ears hear it" weighs the mistake by the threshold of hearing (Terhardt,
   1979), because A-weighting overrates very high pitches in a faint hiss. All versions are worked out ahead of playing,
   so switching between them carries on from the same moment.
+- **Blind test** (`js/blind-test.js`). A level is eight goes, and two wrong ends it.
+  Someone guessing passes 9 times in 256, about 1 in 28. The rounded sound is made
+  before anything plays, and every switch fades the same way, so only the sound can
+  give X away. Loudness is matched with A-weighting over the whole sound, always by
+  turning the louder one down. It doesn't play ultrasonic tones: loud sounds nobody
+  can hear are a risk to ears and speakers.
 - **Machines** (`js/machine-maths.js`) are simulated a whole run at a time, in a few
   milliseconds. The gyro is Adler's equation with a shake that varies at random.
   The dial has stick-slip friction on a springy shaft. Both are to scale with
@@ -212,9 +222,9 @@ waveform and frequency displays, and the stage 3 simulations.
 | 2 | Gradient and pictures, reader's own photo | 3–4 |
 | 3 | Patterns, error diffusion, blue noise | 5–7 |
 | 4 | Palettes, time, JPEG | 8–10 |
-| 5 | Image playground, header, polish. **Announce stage 1** | 16 |
-| 6 | Sound. **Publish stage 2** | 11–12, 16 |
-| 7 | Other uses. **Publish stage 3** | 13–15 |
+| 5 | Image playground, header, polish. **Announce stage 1** | 17 |
+| 6 | Sound. **Publish stage 2** | 11–13, 17 |
+| 7 | Other uses. **Publish stage 3** | 14–16 |
 | 8 | Final copy edit (greeky.org entry and preview image: done 2026-12-22) | all |
 
 ## 8. Still to settle

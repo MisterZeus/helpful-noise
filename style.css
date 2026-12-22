@@ -352,7 +352,18 @@ h2:focus-visible { outline: none; }  /* focused by script, only to move the read
 .tabs button:hover { color: var(--fg); }
 .tabs button[aria-selected="true"] { color: var(--link); border-bottom-color: var(--accent); }
 .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
-/* Machines (sections 13 to 15). */
+/* The blind test (section 13). */
+.answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; justify-items: center; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.answer p { margin: 0; text-align: center; }
+.answer .versions { width: 100%; }
+.answer .versions button, .listen button { flex-basis: 4rem; }  /* side by side, even on a phone */
+.verdict { min-height: 3em; }  /* so the page doesn't jump as answers come in */
+.score { display: flex; gap: clamp(0.15rem, 1vw, 0.35rem); list-style: none; margin: 0; padding: 0; }
+.score li { width: 1.65rem; height: 1.65rem; display: grid; place-content: center; border: 1px solid var(--control-border); border-radius: 50%; line-height: 1; }
+.score li.right { background: var(--link); border-color: var(--link); color: var(--bg); }
+.score li.wrong { border-width: 2px; border-color: var(--fg); }
+
+/* Machines (sections 14 to 16). */
 .machine canvas { image-rendering: auto; }
 .digits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .digits > div {
