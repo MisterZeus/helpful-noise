@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Helpful Noise: an interactive guide to dithering</title>
-  <meta name="description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and JPEGs.">
+  <meta name="description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and sound.">
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <script type="text/json" id="csp-report-uri">
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greeky.org/helpful-noise/">
   <meta property="og:title" content="Helpful Noise: an interactive guide to dithering">
-  <meta property="og:description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and JPEGs.">
+  <meta property="og:description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and sound.">
   <meta property="og:image" content="https://greeky.org/helpful-noise/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -55,6 +55,8 @@
           <li><a href="#colours">A few colours</a></li>
           <li><a href="#time">Dither over time</a></li>
           <li><a href="#jpeg">When dither hurts</a></li>
+          <li><a href="#hear">Hear the rounding</a></li>
+          <li><a href="#shaping">Shaped noise</a></li>
         </ol>
         <p><a href="#playground">Playground</a></p>
       </nav>
@@ -355,11 +357,83 @@
       </div>
     </section>
 
+    <section class="demo" id="hear" data-section="hear">
+      <div class="text">
+        <h2>11. Hear the rounding</h2>
+        <p>
+          Sound can be rounded too. A recording is a long list of numbers
+          saying where the wave is, <abbr title="On a CD. Each number is called a sample">44,100 times a second</abbr>. Store each number
+          with only a few <abbr title="Binary digits, each a 0 or a 1. Six of them can count 64 steps">bits</abbr> and it has to snap to the nearest step.
+        </p>
+        <p>
+          This tone fades away to nothing, or should do. With
+          <em>Plain rounding</em> it turns harsh and buzzy, then
+          <strong>stops dead</strong>: once the wave is smaller than half a
+          step, everything rounds to zero. It's the grey that turned black in
+          section 1.
+        </p>
+        <p>
+          Now switch to <em>Random noise</em> while it plays. There's a steady
+          hiss, but the tone stays pure and fades smoothly into it. You can
+          still hear it after the plain version has gone silent.
+        </p>
+        <p class="hint">
+          The lower chart shows why. Plain rounding adds a row of spikes: new
+          notes that were never played, and that follow the tune around. Noise
+          swaps them for a flat, even hiss, which ears soon ignore.
+        </p>
+        <p class="hint">
+          Look at the <em>Measured</em> mistake: it's often <em>bigger</em>
+          with noise. As with the photos, what matters is the kind of mistake,
+          not only its size.
+        </p>
+        <p class="hint">
+          At 16 bits, as on a CD, the hiss is far too quiet to notice. Music is
+          still usually dithered on its way to CD. No sound? Check the volume,
+          and the silent switch if your phone has one.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" id="shaping" data-section="shaping">
+      <div class="text">
+        <h2>12. Shaped noise</h2>
+        <p>
+          Blue noise hid dots by keeping only fine detail that eyes miss.
+          Sound has the same trick. Ears are sharpest between about 2,000 and
+          5,000 <abbr title="Hertz: vibrations per second. Higher numbers are higher notes">Hz</abbr>, and much weaker at very high pitches. So move the
+          hiss up there.
+        </p>
+        <p>
+          This is <strong><abbr title="Moving rounding noise to pitches, or detail, where it's harder to notice">noise shaping</abbr></strong>. It works like section 6: each
+          sample's mistake is taken back from the samples that follow. Done
+          with the right mix of the last five mistakes, the noise drains out of
+          the middle and piles up at the top.
+        </p>
+        <p class="hint">
+          Switch between <em>Random noise</em> and <em>Shaped noise</em> as the
+          tune plays. Shaping makes <em>more</em> noise when measured, but
+          less <em>as ears hear it</em>. Turn the volume right up, or the
+          <em>Bits</em> right down, and you'll hear it as a thin, high hiss.
+        </p>
+        <p class="hint">
+          Try it on your own voice or a favourite song. The page uses up to 8
+          seconds.
+        </p>
+        <p class="hint">
+          Taken to the limit, this lets a sound be stored with a single bit.
+          Super Audio CDs do that, taking 2.8 million on-or-off samples a
+          second and pushing nearly all the noise above anything we can hear.
+          The lamp in section 9 worked the same way.
+        </p>
+      </div>
+    </section>
+
     <section class="demo" id="playground" data-section="playground">
       <div class="text">
         <h2 id="playground-heading" tabindex="-1">Playground</h2>
         <p>
-          Everything so far in one place. Choose a picture or bring your own,
+          Every picture method in one place. Choose a picture or bring your own,
           put any two methods side by side, and work in greys or in colour.
         </p>
         <p>
@@ -378,7 +452,7 @@
       </div>
     </section>
 
-    <p class="next">Coming next: the same trick, but for sound.</p>
+    <p class="next">Coming next: sound in the playground, then thermometers, gyroscopes and sticky gears.</p>
   </main>
 
   <footer class="site-footer">

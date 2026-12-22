@@ -5,8 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–5 built: stage 1, the image part (sections 1–10 and the
-> playground), is live on GitHub Pages. Next: milestone 6, sound.
+> Status: milestones 1–5 built (sections 1–10 and the playground), and sections
+> 11–12 of milestone 6. Next: sound in the playground, which completes stage 2.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -154,6 +154,11 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Reader's files and microphone.** Processed on the device, never uploaded.
   Say so beside the button. Ask for the microphone only when tapped, and never
   play it back live, to avoid feedback.
+- **Sound maths** (`js/sound.js`): 44,100 Hz, triangular dither two steps wide, and
+  the five-tap noise shaper by Lipshitz, Vanderkooy and Wannamaker (1991).
+  "As ears hear it" weighs the mistake by the threshold of hearing (Terhardt,
+  1979), because A-weighting overrates very high pitches in a faint hiss. All versions are worked out ahead of playing,
+  so switching between them carries on from the same moment.
 - **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
   fade in and out, and play only one demo at a time.
 - **Flicker safety.** No large area may flash more than three times a second.

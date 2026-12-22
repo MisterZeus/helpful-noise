@@ -1,0 +1,182 @@
+// The maths of sound: making test sounds, rounding them to a few steps, and
+// measuring the result. Samples run from -1 to 1. Nothing here plays anything.
+
+import { random } from "./dither.js";
+
+export const RATE = 44100;    // samples per second, as on a CD
+export const SECONDS = 8;
+const LENGTH = RATE * SECONDS;
+
+// --- sounds to test with -----------------------------------------------------
+
+const TONE = 440;
+
+/** Ease the first and last moments, so a loop has no click. */
+function soften(samples, ms = 12) {
+  const n = Math.round((RATE * ms) / 1000);
+  for (let i = 0; i < n; i++) {
+    samples[i] *= i / n;
+    samples[samples.length - 1 - i] *= i / n;
+  }
+  return samples;
+}
+
+const tone = level => soften(Float32Array.from({ length: LENGTH }, (_, i) =>
+  level(i / LENGTH) * Math.sin((2 * Math.PI * TONE * i) / RATE)));
+
+/** A short made-up tune of plucked notes, getting quieter towards the end. */
+function tune() {
+  const out = new Float32Array(LENGTH);
+  // Notes as steps above the A below middle C, two a beat, with a low note under each four.
+  const notes = [0, 7, 12, 15, -4, 3, 8, 12, 3, 10, 15, 19, -2, 5, 10, 14];
+  const lows = [-12, -16, -9, -14];
+  const pluck = (step, at, loud, life) => {
+    const f = 220 * 2 ** (step / 12), start = Math.round(at * RATE);
+    for (let i = 0; i < life * RATE * 4; i++) {
+      const t = i / RATE;
+      const v = Math.min(1, t / 0.004) * Math.exp(-t / life);
+      // Higher harmonics die away sooner, as on a plucked string.
+      let s = 0;
+      for (let h = 1; h <= 5; h++) s += (Math.sin(2 * Math.PI * f * h * t) / h ** 1.6) * Math.exp((-t * (h - 1)) / life);
+      out[(start + i) % LENGTH] += s * v * loud;  // tails run on into the loop's start
+    }
+  };
+  notes.forEach((n, i) => pluck(n, i * 0.5, 0.8 * 0.86 ** i, 0.45));
+  lows.forEach((n, i) => pluck(n, i * 2, 0.55 * 0.6 ** i, 0.9));
+  return level(out);
+}
+
+/** Scale so the loudest moment is at 0.7. */
+export function level(samples) {
+  let peak = 0;
+  for (const v of samples) peak = Math.max(peak, Math.abs(v));
+  return peak > 0 ? samples.map(v => (v * 0.7) / peak) : samples;
+}
+
+export const SOUNDS = {
+  fade: { label: "Fading tone", make: () => tone(t => 0.7 * 10 ** (-3 * t)) },  // 60 dB quieter by the end
+  tone: { label: "Quiet, steady tone", make: () => tone(() => 0.06) },
+  tune: { label: "A little tune", make: tune },
+};
+
+// --- rounding ----------------------------------------------------------------
+
+let nudges;
+/**
+ * Two random numbers added together, from -1 to 1 and usually near 0. For sound
+ * this beats a single one: the hiss stays equally loud whatever is playing.
+ */
+function triangular() {
+  if (nudges) return nudges;
+  const next = random(21);
+  return (nudges = Float32Array.from({ length: LENGTH }, () => next() - next()));
+}
+
+// How much of each of the last five mistakes to take back from the next sample.
+// It empties the noise out of the pitches ears notice most (Lipshitz, Vanderkooy
+// and Wannamaker, 1991).
+const SHAPE = [2.033, -2.165, 1.959, -1.59, 0.6149];
+
+/**
+ * Round to 2^bits steps. dither 0–1: 1 is the right amount of noise.
+ * shaping 0–1 moves the noise away from the pitches ears notice most.
+ */
+export function roundSound(samples, bits, dither = 0, shaping = 0) {
+  const half = 2 ** (bits - 1);
+  const out = new Float32Array(samples.length);
+  const noise = triangular();
+  const taps = SHAPE.map((c, i) => c * shaping ** (i + 1));
+  const past = [0, 0, 0, 0, 0];
+  for (let i = 0; i < samples.length; i++) {
+    let want = samples[i] * half;
+    if (shaping) for (let k = 0; k < 5; k++) want -= taps[k] * past[k];
+    const got = Math.min(half - 1, Math.max(-half, Math.round(want + dither * noise[i % LENGTH])));
+    if (shaping) {
+      // Ignore what clipping did, or the mistakes would feed on themselves.
+      const mistake = Math.max(-2, Math.min(2, got - want));
+      past.pop();
+      past.unshift(mistake);
+    }
+    out[i] = got / half;
+  }
+  return out;
+}
+
+// --- measuring ---------------------------------------------------------------
+
+const SIZE = 4096;
+const WINDOW = Float64Array.from({ length: SIZE }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
+
+/** In-place fast Fourier transform. Length must be a power of two. */
+export function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const step = (-2 * Math.PI) / len, half = len >> 1;
+    for (let k = 0; k < half; k++) {
+      const c = Math.cos(step * k), s = Math.sin(step * k);
+      for (let i = k; i < n; i += len) {
+        const j = i + half;
+        const x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c;
+        re[j] = re[i] - x; im[j] = im[i] - y;
+        re[i] += x; im[i] += y;
+      }
+    }
+  }
+}
+
+/**
+ * The power at each pitch around `centre`, averaged over a few overlapping
+ * stretches. Entry i is at i × RATE / 4096 Hz. A full-volume tone peaks at 1.
+ */
+export function spectrum(at, length, centre, stretches = 6) {
+  const total = new Float64Array(SIZE / 2);
+  const first = Math.round(centre - ((stretches + 1) * SIZE) / 4);
+  const re = new Float64Array(SIZE), im = new Float64Array(SIZE);
+  for (let s = 0; s < stretches; s++) {
+    for (let i = 0; i < SIZE; i++) {
+      const j = (((first + (s * SIZE) / 2 + i) % length) + length) % length;
+      re[i] = at(j) * WINDOW[i];
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let i = 0; i < total.length; i++) total[i] += (re[i] ** 2 + im[i] ** 2) * (4 / SIZE) ** 2;
+  }
+  return total.map(v => v / stretches);
+}
+
+export const hertz = i => (i * RATE) / SIZE;
+export const dB = power => 10 * Math.log10(Math.max(1e-12, power));
+
+/** The quietest level ears can hear at each pitch, in dB (Terhardt, 1979). */
+const threshold = f => {
+  const k = f / 1000;
+  return 3.64 * k ** -0.8 - 6.5 * Math.exp(-0.6 * (k - 3.3) ** 2) + 1e-3 * k ** 4;
+};
+
+/**
+ * How well ears hear a faint sound at a pitch, as a power, next to 1,000 Hz.
+ * The usual A-weighting is made for louder sounds. It rates very high pitches as
+ * far more audible than they are in a faint hiss.
+ */
+export const hearing = f => 10 ** ((threshold(1000) - threshold(f)) / 10);
+
+/** How loud the difference between two sounds is: { plain, heard } in dB. */
+export function mistake(original, rounded, centre) {
+  const power = spectrum(j => rounded[j] - original[j], original.length, centre, 10);
+  let plain = 0, heard = 0;
+  for (let i = 2; i < power.length; i++) {  // the first two are below any note
+    plain += power[i];
+    heard += power[i] * hearing(hertz(i));
+  }
+  // 1.5 allows for how the window spreads each pitch over its neighbours.
+  return { plain: dB(plain / 1.5), heard: dB(heard / 1.5) };
+}

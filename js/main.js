@@ -9,6 +9,7 @@ import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
 import { forPlayground, PlaygroundSection } from "./playground.js";
 import { restoreOwnPhoto } from "./pictures.js";
+import { SoundSection } from "./sound-sections.js";
 import { initHero } from "./hero.js";
 import { initAbbrTips } from "./abbr-tips.js";
 
@@ -85,6 +86,19 @@ const SECTIONS = {
     type: JpegSection,
     methods: upTo("blue"),
     state: { picture: "sea", left: "original", right: "blue", split: 0.5, count: 4, quality: 40, match: false, dot: 1.5 },
+  },
+  hear: {
+    type: SoundSection,
+    versions: ["original", "plain", "dither"],
+    state: { sound: "fade", method: "plain", bits: 6, dither: 1, at: 0.25, volume: 0.7 },
+  },
+  shaping: {
+    type: SoundSection,
+    versions: ["original", "plain", "dither", "shaped"],
+    own: true,          // the reader can use a file or the microphone
+    showHearing: true,  // mark the pitches ears hear best
+    leastBits: 6,       // with fewer, the moved noise is too big to fit
+    state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.7 },
   },
   playground: {
     type: PlaygroundSection,

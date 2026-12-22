@@ -4,8 +4,8 @@ A scrollable, interactive web page about dithering: why adding a little noise
 before rounding keeps detail that rounding alone would destroy. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots).
 
-See [PLAN.md](PLAN.md) for the plan. Stage 1, the image
-part (sections 1 to 10 and the playground), is built. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
+See [PLAN.md](PLAN.md) for the plan. Sections 1 to 12 and
+the picture playground are built. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
 
 No build step. ES modules need HTTP, so to run it locally:
 
@@ -24,6 +24,9 @@ python3 -m http.server
 | `js/picture-sections.js` | Section 3's gradient, and the photo with a divider (sections 4 to 7) |
 | `js/pattern-sections.js` | The small demos in sections 5 to 7 |
 | `js/more-pictures.js` | Sections 8 to 10: colours, dither over time, JPEG |
+| `js/sound-sections.js` | Sections 11 and 12: hearing and seeing a rounded sound |
+| `js/sound.js`, `js/player.js` | Making, rounding and measuring sound; playing and recording it |
+| `js/own-photo.js` | Keeps the reader's photo on their device for 24 hours |
 | `js/playground.js`, `js/share.js` | The playground, and its links |
 | `js/palettes.js` | Colour palettes, and rounding to them |
 | `js/methods.js` | Every way of rounding a picture, by name |
