@@ -136,6 +136,7 @@ export class LampDemo extends Demo {
   }
 
   get playLabel() { return "Play"; }
+  get flashes() { return true; }
   watched() { return this.$(".lamps"); }
   touched() {}  // sliders don't stop it
 
@@ -194,6 +195,7 @@ const TIME_NAMES = { ...METHODS, frames: "Changing frames", average: "All frames
 export class TimeSection extends PictureSection {
   names() { return TIME_NAMES; }
   get playLabel() { return "Play"; }
+  get flashes() { return true; }
   touched() {}  // the divider and sliders don't stop it
 
   build(stage) {

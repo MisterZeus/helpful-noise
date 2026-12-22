@@ -323,3 +323,11 @@ h2:focus-visible { outline: none; }  /* focused by script, only to move the read
   #playground .compare { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 0.5rem 0; }
 }
 .share-status { flex-basis: 100%; min-height: 1.4em; }
+/* Beside the Play button of anything that flickers. Black on yellow in both themes. */
+.flash-warning {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.35rem 0.8rem; border-radius: 6px;
+  background: #ffd400; color: #1d1d1f; font-size: 0.85rem; font-weight: 600;
+}
+.flash-warning::before { content: "\26A0\FE0E" / ""; font-size: 1.1em; line-height: 1; }
+.canvas-actions { align-items: center; }

@@ -10,6 +10,7 @@ export const percent = v => `${Math.round(v * 100)}%`;
 export const points = v => `${(v * 100).toFixed(1)} points`;
 
 let filters = 0;
+let warnings = 0;
 
 export class Demo {
   constructor(root, config) {
@@ -40,6 +41,9 @@ export class Demo {
 
   get playLabel() { return "Animate!"; }
 
+  /** Whether playing it flickers, which puts a warning beside the button. */
+  get flashes() { return false; }
+
   $(selector) { return this.stage.querySelector(selector); }
 
   buildControls(descriptors) {
@@ -58,6 +62,14 @@ export class Demo {
   buildButtons() {
     const row = this.$(".canvas-actions");
     this.animateButton = this.button(row, this.playLabel, () => (this.playing ? this.stop() : this.play()));
+    if (this.flashes) {
+      const warning = document.createElement("span");
+      warning.className = "flash-warning";
+      warning.id = `flash-warning-${++warnings}`;
+      warning.textContent = "Warning: flashing images";
+      row.append(warning);
+      this.animateButton.setAttribute("aria-describedby", warning.id);
+    }
     this.button(this.$(".readout .actions"), "Reset", () => {
       this.stop();
       Object.assign(this.state, this.initial);
