@@ -6,7 +6,7 @@ import { Demo, fit, paint, paintPixels, percent, points } from "./demo.js";
 import { greyCss, KERNELS, lightToSrgb, plainNoise, shades, SRGB_TO_LIGHT } from "./dither.js";
 import { applyMethod, METHODS } from "./methods.js";
 import {
-  colourMistake, diffuseColours, PALETTES, patternColours, pickColours, roundColours,
+  colourMistake, diffuseColours, PALETTES, patternColours, pick, roundColours,
 } from "./palettes.js";
 import { TILES } from "./patterns.js";
 import { PictureSection } from "./picture-sections.js";
@@ -46,17 +46,16 @@ export class PaletteSection extends PictureSection {
     return { cols, rows, planes, mean };
   }
 
-  settings() { return [this.state.palette, this.state.palette === "picked" ? this.state.count : 0]; }
+  settings() { return [this.state.palette, PALETTES[this.state.palette]?.colours ? 0 : this.state.count]; }
 
   /** The colours in use. Picking them takes a moment, so keep the answer. */
   colours(d) {
     const { palette, count } = this.state;
-    if (palette !== "picked") return PALETTES[palette].colours;
-    if (d.pickedCount !== count) {
-      d.pickedCount = count;
-      d.picked = pickColours(d.planes, count);
-    }
-    return d.picked;
+    if (PALETTES[palette].colours) return PALETTES[palette].colours;
+    // Pick from the whole picture, not the dots, so every screen gets the same.
+    const key = [palette, count].join();
+    d.picked ??= {};
+    return (d.picked[key] ??= pick(palette, inColour(this.picture), count));
   }
 
   apply(name, d) {
@@ -86,7 +85,7 @@ export class PaletteSection extends PictureSection {
   }
 
   showColours(colours) {
-    this.controlFor.count.input.disabled = this.state.palette in PALETTES && this.state.palette !== "picked";
+    this.controlFor.count.input.disabled = !!PALETTES[this.state.palette]?.colours;
     this.swatches.setAttribute("aria-label", `The ${colours.length} colours used`);
     this.swatches.replaceChildren(...colours.map(c => {
       const s = document.createElement("i");

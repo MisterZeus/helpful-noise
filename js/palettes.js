@@ -8,7 +8,9 @@ import { KERNELS, lightToSrgb, random, SRGB_TO_LIGHT } from "./dither.js";
 const hex = list => list.split(" ").map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
 
 export const PALETTES = {
-  picked: { label: "Picked from the picture" },
+  // These two are worked out from the picture, by pick().
+  picked: { label: "Picked for dithering" },
+  averages: { label: "Picked for plain rounding" },
   pure: { label: "8 pure colours", colours: hex("000000 ff0000 00ff00 0000ff ffff00 ff00ff 00ffff ffffff") },
   cga: { label: "Early PC, 4 colours (CGA)", colours: hex("000000 55ffff ff55ff ffffff") },
   ega: {
@@ -20,15 +22,25 @@ export const PALETTES = {
 };
 
 /**
- * Pick the colours that suit a picture best (k-means, on sRGB numbers so that
- * dark shades get their fair share). The same picture always gives the same list.
+ * Pick a palette for a picture: "averages" or "picked", as in PALETTES.
+ * The same picture always gives the same list.
  */
-export function pickColours([r, g, b], count) {
-  const next = random(5), n = Math.min(1500, r.length);
-  const sample = Array.from({ length: n }, () => {
-    const i = Math.floor(next() * r.length);
-    return [lightToSrgb(r[i]), lightToSrgb(g[i]), lightToSrgb(b[i])];
+export function pick(kind, planes, count) {
+  const next = random(5);
+  const sample = Array.from({ length: 1000 }, () => {
+    const i = Math.floor(next() * planes[0].length);
+    return planes.map(p => p[i]);
   });
+  const averages = pickAverages(sample.map(c => c.map(lightToSrgb)), count);
+  return kind === "averages" ? averages : fitToDither(sample, averages);
+}
+
+/**
+ * The best colours for plain rounding: each is the average of the parts of the
+ * picture nearest to it (k-means). This works on sRGB numbers, because they are
+ * spaced roughly as eyes see shades, and the question is which looks closest.
+ */
+function pickAverages(sample, count) {
   const far = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
   // Start from colours far apart: the darkest, then always the one furthest
   // from those already chosen.
@@ -53,6 +65,91 @@ export function pickColours([r, g, b], count) {
   return centres.map(c => c.map(Math.round)).sort((a, b) => sum(a) - sum(b));
 }
 
+// How much a mix's speckle matters next to its average being right. Joel
+// Yliluoma's dithering article adds a penalty like this when choosing pairs of
+// colours to mix. This size gave the least error on the page's photos, both
+// close up and from afar.
+const SPECKLE = 0.03;
+
+/**
+ * The best colours for dithering. Averages are a poor choice for that: dots can
+ * only make colours between the palette's own, so anything brighter or stronger
+ * than every average is out of reach.
+ *
+ * So judge a palette by its mixes. For each sample colour, find the mix a
+ * dither would use. Then, keeping those mixes, work out the palette that brings
+ * them closest to the sample while keeping each mix's colours near each other.
+ * That's a set of linear equations. New colours change the mixes, so repeat. All
+ * of it is in amounts of light, which is how dots add up in the eye.
+ */
+function fitToDither(sample, start) {
+  const n = start.length;
+  // Eyes notice a small slip in a dark colour more than in a pale one.
+  const matters = sample.map(c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] + 0.02) ** (-4 / 3));
+  const share = new Float64Array(n), mixed = [0, 0, 0];
+  let list = light(start), best = list, least = Infinity;
+  for (let round = 0; round <= 14; round++) {
+    // Each row: how the colours are used together, then red, green and blue wanted.
+    // The tiny start values hold still any colour that no mix uses.
+    const rows = list.map((c, k) => {
+      const row = new Float64Array(n + 3);
+      row[k] = 1e-3;
+      for (let j = 0; j < 3; j++) row[n + j] = 1e-3 * c[j];
+      return row;
+    });
+    let error = 0;
+    sample.forEach((want, i) => {
+      share.fill(0);
+      for (const k of mixFor(want, list)) share[k] += 1 / MIX;
+      const seen = toEye(want);
+      mixed.fill(0);
+      for (let a = 0; a < n; a++) {
+        if (!share[a]) continue;
+        for (let j = 0; j < 3; j++) mixed[j] += share[a] * list[a][j];
+        error += SPECKLE * share[a] * eyeGap(toEye(list[a]), seen);
+        const w = matters[i] * share[a];
+        for (let b = 0; b < n; b++) rows[a][b] += w * share[b];
+        rows[a][a] += w * SPECKLE;
+        for (let j = 0; j < 3; j++) rows[a][n + j] += w * (1 + SPECKLE) * want[j];
+      }
+      error += eyeGap(toEye(mixed), seen);
+    });
+    if (error < least) { least = error; best = list; }
+    list = solve(rows).map(c => c.map(v => Math.min(1, Math.max(0, v))));
+  }
+  return best.map(c => c.map(lightToSrgb))
+    .sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+}
+
+/** Solve linear equations by elimination. Each row ends with three answers. */
+function solve(rows) {
+  const n = rows.length;
+  for (let i = 0; i < n; i++) {
+    let top = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(rows[r][i]) > Math.abs(rows[top][i])) top = r;
+    [rows[i], rows[top]] = [rows[top], rows[i]];
+    for (let r = 0; r < n; r++) {
+      if (r === i) continue;
+      const f = rows[r][i] / rows[i][i];
+      if (f) for (let c = i; c < n + 3; c++) rows[r][c] -= f * rows[i][c];
+    }
+  }
+  return rows.map((row, i) => [0, 1, 2].map(j => row[n + j] / row[i]));
+}
+
+/** Light to Oklab (Björn Ottosson, 2020), where equal distances look about equal. */
+function toEye([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+const eyeGap = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+
 const light = palette => palette.map(c => c.map(v => SRGB_TO_LIGHT[v]));
 
 function nearest(list, r, g, b) {
@@ -72,6 +169,17 @@ export function roundColours([r, g, b], palette) {
 
 const MIX = 16;
 
+/** 16 colours from a palette that average to the one wanted, each making up for the last. */
+function mixFor(want, list) {
+  const debt = [0, 0, 0], mix = [];
+  for (let n = 0; n < MIX; n++) {
+    const k = nearest(list, want[0] + debt[0], want[1] + debt[1], want[2] + debt[2]);
+    mix.push(k);
+    for (let c = 0; c < 3; c++) debt[c] += want[c] - list[k][c];
+  }
+  return mix;
+}
+
 /**
  * Dither with a square tile of numbers from 0 to 1 (random, Bayer, blue).
  * For each colour, first find 16 palette colours that average to it, by
@@ -90,14 +198,7 @@ export function patternColours([r, g, b], cols, palette, tile, amount = 1) {
     const key = (R << 12) | (G << 6) | B;
     let mix = mixes.get(key);
     if (!mix) {
-      const want = [R, G, B].map(v => SRGB_TO_LIGHT[Math.round((v * 255) / 63)]);
-      const debt = [0, 0, 0];
-      mix = [];
-      for (let n = 0; n < MIX; n++) {
-        const k = nearest(list, want[0] + debt[0], want[1] + debt[1], want[2] + debt[2]);
-        mix.push(k);
-        for (let c = 0; c < 3; c++) debt[c] += want[c] - list[k][c];
-      }
+      mix = mixFor([R, G, B].map(v => SRGB_TO_LIGHT[Math.round((v * 255) / 63)]), list);
       mix.sort((p, q) => bright[p] - bright[q]);
       mixes.set(key, mix);
     }
