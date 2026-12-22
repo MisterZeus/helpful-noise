@@ -301,10 +301,10 @@ abbr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ticks { display: flex; gap: 2px; }
 .ticks i { flex: 1; height: 1.5rem; border-radius: 2px; background: #101012; border: 1px solid var(--control-border); }
 .ticks i.on { background: #fff; }
-/* The newest cell is what the light shows now: outline it and point to it. */
+/* The middle cell is what the light shows now: outline it and point to it. */
 .ticks { padding-top: 0.9rem; }
-.ticks i:last-child { position: relative; flex-grow: 1.4; margin-left: 3px; outline: 3px solid var(--accent); }
-.ticks i:last-child::before {
+.ticks i[data-now] { position: relative; flex-grow: 1.4; margin: 0 3px; outline: 3px solid var(--accent); }
+.ticks i[data-now]::before {
   content: ""; position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%);
   border: 7px solid transparent; border-top: 9px solid var(--accent); border-bottom: 0;
 }
