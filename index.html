@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Helpful Noise: an interactive guide to dithering</title>
-  <meta name="description" content="Why adding a little noise makes pictures and sound better: an interactive guide to dithering, starting with a single grey.">
+  <meta name="description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and JPEGs.">
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <script type="text/json" id="csp-report-uri">
@@ -16,8 +16,12 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greeky.org/helpful-noise/">
   <meta property="og:title" content="Helpful Noise: an interactive guide to dithering">
-  <meta property="og:description" content="Why adding a little noise makes pictures and sound better: an interactive guide to dithering, starting with a single grey.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:description" content="How a little noise rescues detail that rounding destroys: an interactive guide to dithering, from a single grey to photos, colour palettes and JPEGs.">
+  <meta property="og:image" content="https://greeky.org/helpful-noise/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A fox drawn entirely in teal dots, beside the title Helpful Noise">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
@@ -37,7 +41,26 @@
   </header>
 
   <main>
-    <section class="demo" data-section="one-value">
+    <details class="contents">
+      <summary>Contents</summary>
+      <nav aria-label="Contents">
+        <ol>
+          <li><a href="#one-value">Rounding one value</a></li>
+          <li><a href="#add-noise">Add noise first</a></li>
+          <li><a href="#gradient">A gradient</a></li>
+          <li><a href="#picture">A picture</a></li>
+          <li><a href="#patterns">Ordered patterns</a></li>
+          <li><a href="#diffusion">Passing the mistake along</a></li>
+          <li><a href="#blue-noise">Blue noise</a></li>
+          <li><a href="#colours">A few colours</a></li>
+          <li><a href="#time">Dither over time</a></li>
+          <li><a href="#jpeg">When dither hurts</a></li>
+        </ol>
+        <p><a href="#playground">Playground</a></p>
+      </nav>
+    </details>
+
+    <section class="demo" id="one-value" data-section="one-value">
       <div class="text">
         <h2>1. Rounding one value</h2>
         <p>
@@ -63,7 +86,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="add-noise">
+    <section class="demo" id="add-noise" data-section="add-noise">
       <div class="text">
         <h2>2. Add noise first</h2>
         <p>
@@ -91,7 +114,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="gradient">
+    <section class="demo" id="gradient" data-section="gradient">
       <div class="text">
         <h2>3. A gradient</h2>
         <p>
@@ -118,7 +141,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="picture">
+    <section class="demo" id="picture" data-section="picture">
       <div class="text">
         <h2>4. A picture</h2>
         <p>
@@ -152,7 +175,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="patterns">
+    <section class="demo" id="patterns" data-section="patterns">
       <div class="text">
         <h2>5. Ordered patterns</h2>
         <p>
@@ -187,7 +210,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="diffusion">
+    <section class="demo" id="diffusion" data-section="diffusion">
       <div class="text">
         <h2>6. Passing the mistake along</h2>
         <p>
@@ -221,7 +244,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="blue-noise">
+    <section class="demo" id="blue-noise" data-section="blue-noise">
       <div class="text">
         <h2>7. Blue noise</h2>
         <p>
@@ -248,7 +271,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="colours">
+    <section class="demo" id="colours" data-section="colours">
       <div class="text">
         <h2>8. A few colours</h2>
         <p>
@@ -275,7 +298,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="time">
+    <section class="demo" id="time" data-section="time">
       <div class="text">
         <h2>9. Dither over time</h2>
         <p>
@@ -303,7 +326,7 @@
       </div>
     </section>
 
-    <section class="demo" data-section="jpeg">
+    <section class="demo" id="jpeg" data-section="jpeg">
       <div class="text">
         <h2>10. When dither hurts</h2>
         <p>
@@ -330,7 +353,30 @@
       </div>
     </section>
 
-    <p class="next">Next: a playground with every setting, and then sound.</p>
+    <section class="demo" id="playground" data-section="playground">
+      <div class="text">
+        <h2 id="playground-heading" tabindex="-1">Playground</h2>
+        <p>
+          Everything so far in one place. Choose a picture or bring your own,
+          put any two methods side by side, and work in greys or in colour.
+        </p>
+        <p>
+          <em>Strength</em> is new. It sets how strong the noise or pattern is,
+          or how much of each mistake is passed along. At 0% every method turns
+          into something close to plain rounding.
+        </p>
+        <p>
+          Most pictures above have an <em>Open in playground</em> button, which
+          brings their setup here so you can carry on.
+        </p>
+        <p class="hint">
+          <em>Copy link</em> gives you a web address for exactly what you see.
+          The address bar keeps up as you go, too.
+        </p>
+      </div>
+    </section>
+
+    <p class="next">Coming next: the same trick, but for sound.</p>
   </main>
 
   <footer class="site-footer">

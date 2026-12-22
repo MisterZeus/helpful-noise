@@ -46,6 +46,7 @@ export class Demo {
     const el = this.$(".controls");
     this.controls = descriptors.map(d =>
       ui[d.kind](el, this.state, d, key => { this.touched(); this.changed(key); }));
+    this.controlFor = Object.fromEntries(descriptors.map((d, i) => [d.key, this.controls[i]]));
   }
 
   /** The reader took hold of something, which ends Animate!. */
@@ -62,6 +63,16 @@ export class Demo {
       Object.assign(this.state, this.initial);
       this.sync();
       this.changed();
+    });
+  }
+
+  /** For sections with a picture the playground can also show. */
+  buildPlaygroundButton() {
+    const { openInPlayground } = this.config;
+    if (!openInPlayground) return;
+    this.button(this.$(".readout .actions"), "Open in playground", () => {
+      this.stop();
+      openInPlayground(this.state);
     });
   }
 

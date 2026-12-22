@@ -52,6 +52,7 @@ export class RampSection extends Demo {
     this.strips = ["original", "plain", "noisy"].map(n => this.$(`[data-strip=${n}]`));
     this.buildControls([COUNT, NOISE, DOT, BLUR]);
     this.buildButtons();
+    this.buildPlaygroundButton();
     this.buildSquint(6);
   }
 
@@ -103,6 +104,7 @@ export class PictureSection extends Demo {
     this.canvas = this.$("canvas");
     this.buildControls(this.controlList());
     this.buildButtons();
+    this.buildPlaygroundButton();
     this.buildUpload();
     this.buildSquint(5);
     this.buildDrag();

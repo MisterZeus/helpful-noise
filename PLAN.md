@@ -5,8 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–4 built (page shell, header, sections 1–10), live on
-> GitHub Pages. Next: milestone 5, the image playground.
+> Status: milestones 1–5 built: stage 1, the image part (sections 1–10 and the
+> playground), is live on GitHub Pages. Next: milestone 6, sound.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -138,6 +138,9 @@ waveform and frequency displays, and the stage 3 simulations.
   `tools/make-blue-noise.mjs` with the void-and-cluster method.
 - **Error diffusion runs left to right on every row.** Simpler to explain than
   alternating, at the cost of a few more worms. Mistakes at the edges are lost.
+- **Playground links** (`js/share.js`) hold settings only, and every value read
+  from one is checked. The address bar follows along once the reader changes
+  something. "Strength" scales the noise, the pattern or the mistake passed on.
 - **Colour.** Error diffusion runs on red, green and blue light. Tiles use Thomas
   Knoll's method: 16 palette colours that average to the one wanted, sorted dark
   to light, with the tile choosing between them.

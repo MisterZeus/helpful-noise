@@ -97,9 +97,10 @@ export const KERNELS = {
 /**
  * Round a picture dot by dot, left to right and top to bottom, adding each
  * dot's mistake to neighbours that haven't been rounded yet. Mistakes that
- * would land outside the picture are lost. Returns sRGB numbers.
+ * would land outside the picture are lost. amount is how much of each mistake
+ * to pass on (0–1). Returns sRGB numbers.
  */
-export function diffuse(light, cols, rows, palette, kernel) {
+export function diffuse(light, cols, rows, palette, kernel, amount = 1) {
   const out = new Uint8Array(cols * rows);
   const values = Float32Array.from(light);
   const levels = Array.from(palette, s => SRGB_TO_LIGHT[s]);
@@ -114,7 +115,7 @@ export function diffuse(light, cols, rows, palette, kernel) {
       const mistake = v - levels[k];
       for (const [dx, dy, share] of kernel) {
         const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && nx < cols && ny < rows) values[ny * cols + nx] += mistake * share;
+        if (nx >= 0 && nx < cols && ny < rows) values[ny * cols + nx] += mistake * share * amount;
       }
     }
   }

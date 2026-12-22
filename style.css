@@ -301,3 +301,18 @@ abbr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ticks { display: flex; gap: 2px; }
 .ticks i { flex: 1; height: 1.5rem; border-radius: 2px; background: #101012; border: 1px solid var(--control-border); }
 .ticks i.on { background: #fff; }
+.contents { margin: 1.5rem 0; }
+.contents summary { cursor: pointer; padding: 0.5rem 0; font-weight: 600; width: fit-content; }
+.contents summary:focus-visible, .contents a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.contents ol { margin: 0; padding-left: 1.6rem; }
+.contents li, .contents p { margin: 0; padding: 0.3rem 0; }
+.contents a { color: var(--link); }
+.share-note { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--muted); }
+.share input { font-size: 1rem; }
+h2:focus-visible { outline: none; }  /* focused by script, only to move the reading point */
+/* The playground has a long list of controls: keep its picture in view, where
+   the screen is tall enough to leave room for them. */
+@media (min-height: 600px) {
+  #playground .compare { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 0.5rem 0; }
+}
+.share-status { flex-basis: 100%; min-height: 1.4em; }

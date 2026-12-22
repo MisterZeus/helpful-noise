@@ -30,13 +30,13 @@ let randomNoise;
 
 /**
  * light: amount of light per dot, cols × rows. Returns sRGB numbers.
- * noise (0–1) only affects "random".
+ * noise (0–1) is the strength of the dither. "plain" has none.
  */
 export function applyMethod(name, light, cols, rows, { count, noise = 1 }) {
   if (name === "original") return Uint8Array.from(light, lightToSrgb);
   const palette = shades(count);
-  if (KERNELS[name]) return diffuse(light, cols, rows, palette, KERNELS[name]);
+  if (KERNELS[name]) return diffuse(light, cols, rows, palette, KERNELS[name], noise);
   randomNoise ??= noiseField(3);
-  return roundPicture(light, cols, rows, palette, name === "plain" ? 0 : name === "random" ? noise : 1,
+  return roundPicture(light, cols, rows, palette, name === "plain" ? 0 : noise,
     TILES[name] ?? randomNoise);
 }
