@@ -154,8 +154,10 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Reader's files and microphone.** Processed on the device, never uploaded.
   Say so beside the button. Ask for the microphone only when tapped, and never
   play it back live, to avoid feedback.
-- **Sound maths** (`js/sound.js`): 44,100 Hz, triangular dither two steps wide, and
-  the five-tap noise shaper by Lipshitz, Vanderkooy and Wannamaker (1991).
+- **Sound maths** (`js/sound.js`): the device's own sample rate, read when the first
+  sound section comes near and named in the text (rates above 96,000 Hz are
+  halved). Triangular dither two steps wide. The nine-tap noise shaper is worked
+  out for that rate from the hearing curve, and may raise the noise by 12 dB at most.
   "As ears hear it" weighs the mistake by the threshold of hearing (Terhardt,
   1979), because A-weighting overrates very high pitches in a faint hiss. All versions are worked out ahead of playing,
   so switching between them carries on from the same moment.

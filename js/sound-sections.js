@@ -4,17 +4,31 @@
 // bits, dither (0–1), shaping (0–1), at (the moment shown, 0–1), volume (0–1).
 
 import { Demo, percent } from "./demo.js";
-import { Player, readSound, record } from "./player.js";
+import { Player, readSound, record, useDeviceRate } from "./player.js";
 import { dB, hertz, mistake, RATE, roundSound, SECONDS, SOUNDS, spectrum } from "./sound.js";
 
 const VERSIONS = { original: "Original", plain: "Plain rounding", dither: "Random noise", shaped: "Shaped noise" };
-const LOW = 60, HIGH = 20000, FLOOR = -100;  // what the pitch chart covers: Hz and dB
+const LOW = 60, FLOOR = -100;  // what the pitch chart covers: Hz and dB
 const RECORD_SECONDS = 5;
 
 const BITS = `<abbr title="Binary digits per sample. Each extra bit doubles the number of steps">bits</abbr>`;
 const decibels = v => (v < -99 ? "none" : `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(0)} dB`);
 
 const made = {};
+
+/** Tell the reader which rate the sounds use, wherever the text has a place for it. */
+let told = false;
+function tellRate() {
+  if (told) return;
+  told = true;
+  const { device, used } = useDeviceRate();
+  const number = v => Math.round(v).toLocaleString("en-GB");
+  for (const e of document.querySelectorAll("[data-sample-rate]")) {
+    e.textContent = !device ? `This page uses ${number(used)} samples a second, as on a CD.`
+      : device === used ? `Your device plays ${number(device)} samples a second, so the sounds here do too.`
+        : `Your device plays ${number(device)} samples a second. The sounds here use ${number(used)}, which divides into it exactly.`;
+  }
+}
 
 export class SoundSection extends Demo {
   build(stage) {
@@ -31,6 +45,7 @@ export class SoundSection extends Demo {
       ${own ? `<p class="upload-note" role="status"></p>` : ""}
       <div class="controls"></div>
       <div class="readout"><dl>
+        <dt><abbr title="How many times a second the sound's height is stored. This is your device's own rate, or an exact fraction of it">Sample rate</abbr></dt><dd data-out="rate"></dd>
         <dt>Steps allowed</dt><dd data-out="steps"></dd>
         <dt class="wide"><abbr title="The difference from the original, in decibels. 0 dB is as loud as this sound format goes, and every 10 dB lower sounds about half as loud">Loudness of the mistake</abbr></dt>
         <dt>Measured</dt><dd data-out="plain"></dd>
@@ -184,6 +199,7 @@ export class SoundSection extends Demo {
   // --- drawing -----------------------------------------------------------------
 
   draw() {
+    tellRate();  // before the first sound is made
     const { method, bits, at } = this.state;
     for (const b of this.buttons) b.setAttribute("aria-pressed", b.dataset.version === method);
     const original = this.original(), shown = this.version(method);
@@ -193,6 +209,7 @@ export class SoundSection extends Demo {
       .map(k => [k, style.getPropertyValue(`--${k}`).trim()]));
     this.drawWave(original, method === "original" ? null : shown, centre, 2 ** (bits - 1), colours);
     this.drawPitch(original, method === "original" ? null : shown, centre, colours);
+    this.$("[data-out=rate]").textContent = `${RATE.toLocaleString("en-GB")} Hz`;
     this.$("[data-out=steps]").textContent = method === "original" ? "all" : (2 ** bits).toLocaleString("en-GB");
     const m = method === "original" ? { plain: -120, heard: -120 } : mistake(original, shown, centre);
     this.$("[data-out=plain]").textContent = decibels(m.plain);
@@ -214,11 +231,11 @@ export class SoundSection extends Demo {
   /** About 7 ms of sound, zoomed so the wave and its nearest steps fill the height. */
   drawWave(original, shown, centre, half, colours) {
     const [ctx, w, h] = this.prepare(this.wave, colours);
-    const n = 300, size = original.length;
+    const n = Math.round(RATE * 0.0068), size = original.length;
     const wrap = i => ((i % size) + size) % size;
     // Begin where the wave crosses upwards, so the picture holds still as it plays.
     let first = centre - n / 2;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < RATE * 0.009; i++) {
       if (original[wrap(first + i)] <= 0 && original[wrap(first + i + 1)] > 0) { first += i; break; }
     }
     let peak = 0;
@@ -262,6 +279,7 @@ export class SoundSection extends Demo {
   drawPitch(original, shown, centre, colours) {
     const [ctx, w, h] = this.prepare(this.pitch, colours);
     const foot = 20, top = 6;
+    const HIGH = Math.min(20000, RATE * 0.49);  // a sound can only hold pitches below half its rate
     const x = f => (Math.log(f / LOW) / Math.log(HIGH / LOW)) * w;
     const y = d => top + ((Math.min(0, Math.max(FLOOR, d))) / FLOOR) * (h - foot - top);
     ctx.font = `12px ${getComputedStyle(this.stage).fontFamily}`;
@@ -275,6 +293,7 @@ export class SoundSection extends Demo {
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (const [f, label] of [[100, "100 Hz"], [1000, "1,000 Hz"], [10000, "10,000 Hz"]]) {
+      if (f > HIGH) continue;
       ctx.moveTo(x(f), 0);
       ctx.lineTo(x(f), h - foot);
       ctx.textAlign = f === 10000 ? "right" : "center";
