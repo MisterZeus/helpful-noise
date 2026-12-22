@@ -5,7 +5,7 @@ before rounding keeps detail that rounding alone would destroy. Sibling to
 [Colour Dots](https://github.com/MisterZeus/colour-dots).
 
 See [PLAN.md](PLAN.md) for the plan. Sections 1 to 12 and
-the picture playground are built. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
+the playground, for pictures and sound, are built. Live at <https://greeky.org/helpful-noise/>; pushing to `main` publishes.
 
 No build step. ES modules need HTTP, so to run it locally:
 

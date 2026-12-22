@@ -2,7 +2,7 @@
 
 > An interactive, scrollable page that teaches dithering: why adding a little noise before rounding keeps detail that rounding alone would destroy. Free, and runs in the browser with no sign-up.
 
-Each section has a live demo with sliders. It starts with one grey rounded to black or white, then covers noise, gradients and banding, photos, ordered patterns (Bayer grids and halftone dots), error diffusion (Floyd-Steinberg and Atkinson), blue noise, small colour palettes, dither over time, and why dithered pictures make poor JPEGs. Two sound sections let readers hear a tone rounded to a few bits, with and without dither, and noise shaping on a tune, a file or their own voice. A playground compares any two methods on any picture, and its setups can be shared as links. Readers can use their own photo, which never leaves their device and is forgotten after 24 hours.
+Each section has a live demo with sliders. It starts with one grey rounded to black or white, then covers noise, gradients and banding, photos, ordered patterns (Bayer grids and halftone dots), error diffusion (Floyd-Steinberg and Atkinson), blue noise, small colour palettes, dither over time, and why dithered pictures make poor JPEGs. Two sound sections let readers hear a tone rounded to a few bits, with and without dither, and noise shaping on a tune, a file or their own voice. A playground compares any two methods on any picture, or rounds any sound, and its setups can be shared as links. Readers can use their own photo, which never leaves their device and is forgotten after 24 hours.
 
 ## Links
 

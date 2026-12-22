@@ -5,9 +5,8 @@
 
 import { Demo, percent } from "./demo.js";
 import { Player, readSound, record, useDeviceRate } from "./player.js";
-import { dB, hertz, mistake, RATE, roundSound, SECONDS, SOUNDS, spectrum } from "./sound.js";
+import { dB, hertz, mistake, RATE, roundSound, SECONDS, SOUNDS, spectrum, VERSIONS } from "./sound.js";
 
-const VERSIONS = { original: "Original", plain: "Plain rounding", dither: "Random noise", shaped: "Shaped noise" };
 const LOW = 60, FLOOR = -100;  // what the pitch chart covers: Hz and dB
 const RECORD_SECONDS = 5;
 
@@ -15,6 +14,14 @@ const BITS = `<abbr title="Binary digits per sample. Each extra bit doubles the 
 const decibels = v => (v < -99 ? "none" : `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(0)} dB`);
 
 const made = {};
+
+// The reader's own sound, shared by the sections that take one, until the page closes.
+const own = { samples: null, count: 0, listeners: [] };
+function setOwnSound(samples) {
+  own.samples = samples;
+  own.count++;
+  own.listeners.forEach(f => f());
+}
 
 /** Tell the reader which rate the sounds use, wherever the text has a place for it. */
 let told = false;
@@ -32,7 +39,7 @@ function tellRate() {
 
 export class SoundSection extends Demo {
   build(stage) {
-    const { versions, own } = this.config;
+    const { versions, own: takesOwn } = this.config;
     stage.innerHTML = `
       <div class="versions" role="group" aria-label="Which version to hear and see"></div>
       <figure class="chart"><div class="canvas-wrap"><canvas data-chart="wave" role="img"
@@ -42,7 +49,7 @@ export class SoundSection extends Demo {
         aria-label="How loud each pitch is, with the original behind it"></canvas></div>
         <figcaption>How loud each pitch is, from low notes to high</figcaption></figure>
       <div class="canvas-actions"></div>
-      ${own ? `<p class="upload-note" role="status"></p>` : ""}
+      ${takesOwn ? `<p class="upload-note" role="status"></p>` : ""}
       <div class="controls"></div>
       <div class="readout"><dl>
         <dt><abbr title="How many times a second the sound's height is stored. This is your device's own rate, or an exact fraction of it">Sample rate</abbr></dt><dd data-out="rate"></dd>
@@ -72,7 +79,8 @@ export class SoundSection extends Demo {
     ]);
     this.player = new Player(() => this.stop());
     this.buildButtons();
-    if (own) this.buildOwn();
+    this.buildPlaygroundButton();
+    if (takesOwn) this.buildOwn();
     // Sound shouldn't carry on once its controls are out of reach.
     new IntersectionObserver(([e]) => { if (!e.isIntersecting && this.playing) this.stop(); }).observe(stage);
     document.addEventListener("visibilitychange", () => { if (document.hidden && this.playing) this.stop(); });
@@ -86,7 +94,7 @@ export class SoundSection extends Demo {
 
   original() {
     const { sound } = this.state;
-    if (sound === "own") return this.own;
+    if (sound === "own") return own.samples;
     return (made[sound] ??= SOUNDS[sound].make());
   }
   length() { return this.near ? this.original().length : RATE * SECONDS; }
@@ -96,7 +104,7 @@ export class SoundSection extends Demo {
     const original = this.original();
     if (name === "original") return original;
     const amount = name === "plain" ? 0 : dither, shape = name === "shaped" ? shaping : 0;
-    const key = [sound, sound === "own" ? this.ownCount : 0, bits, amount, shape].join();
+    const key = [sound, sound === "own" ? own.count : 0, bits, amount, shape].join();
     this.cache ??= {};
     if (this.cache[name]?.key !== key) {
       this.cache[name] = { key, samples: roundSound(original, bits, amount, shape) };
@@ -134,7 +142,7 @@ export class SoundSection extends Demo {
       if (!this.playing) return;
       if (now - last > 90 && this.player.playing) {  // slow enough to read
         last = now;
-        this.state.at = this.player.position();
+        this.state.at = +this.player.position().toFixed(3);  // as exact as a link can say
         this.controlFor.at.sync();
         this.draw();
       }
@@ -149,6 +157,14 @@ export class SoundSection extends Demo {
     this.animateButton.textContent = this.playLabel;
   }
 
+  /** Change several settings at once. */
+  loadState(partial) {
+    this.stop();
+    Object.assign(this.state, partial);
+    this.sync();
+    this.schedule();
+  }
+
   // --- the reader's own sound ----------------------------------------------------
 
   buildOwn() {
@@ -161,15 +177,15 @@ export class SoundSection extends Demo {
     input.hidden = true;
     this.stage.append(input);
     const use = samples => {
-      this.own = samples;
-      this.ownCount = (this.ownCount ?? 0) + 1;
-      const menu = this.controlFor.sound.input;
-      if (![...menu.options].some(o => o.value === "own")) menu.add(new Option("Your sound", "own"));
-      Object.assign(this.state, { sound: "own", at: 0 });
-      this.sync();
-      this.schedule();
+      setOwnSound(samples);
+      this.loadState({ sound: "own", at: 0 });
       note.textContent = usual;
     };
+    own.listeners.push(() => {
+      const menu = this.controlFor.sound.input;
+      if (![...menu.options].some(o => o.value === "own")) menu.add(new Option("Your sound", "own"));
+      if (this.state.sound === "own") this.schedule();
+    });
     this.button(row, "Use your own sound", () => input.click());
     input.addEventListener("change", async () => {
       const file = input.files[0];

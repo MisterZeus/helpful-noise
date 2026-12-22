@@ -74,6 +74,9 @@ export const SOUNDS = {
   tune: { label: "A little tune", make: tune },
 };
 
+/** The ways to round a sound, in the order the page introduces them. */
+export const VERSIONS = { original: "Original", plain: "Plain rounding", dither: "Random noise", shaped: "Shaped noise" };
+
 // --- rounding ----------------------------------------------------------------
 
 let nudges;

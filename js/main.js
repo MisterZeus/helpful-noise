@@ -7,7 +7,7 @@ import { PictureSection, RampSection } from "./picture-sections.js";
 import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
 import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
-import { forPlayground, PlaygroundSection } from "./playground.js";
+import { Playground } from "./playground.js";
 import { restoreOwnPhoto } from "./pictures.js";
 import { SoundSection } from "./sound-sections.js";
 import { initHero } from "./hero.js";
@@ -101,9 +101,16 @@ const SECTIONS = {
     state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.7 },
   },
   playground: {
-    type: PlaygroundSection,
-    methods: upTo("blue"),
-    state: { picture: "fox", left: "plain", right: "blue", palette: "grey", count: 2, noise: 1, split: 0.5, dot: 1.5, blur: false },
+    picture: {
+      methods: upTo("blue"),
+      state: { picture: "fox", left: "plain", right: "blue", palette: "grey", count: 2, noise: 1, split: 0.5, dot: 1.5, blur: false },
+    },
+    sound: {
+      versions: ["original", "plain", "dither", "shaped"],
+      own: true,
+      showHearing: true,
+      state: { sound: "tune", method: "dither", bits: 8, dither: 1, shaping: 1, at: 0, volume: 0.7 },
+    },
   },
 };
 
@@ -118,7 +125,7 @@ function showPlayground() {
 }
 
 function openInPlayground(state) {
-  playground.loadState(forPlayground(state));
+  playground.open(state);
   showPlayground();
 }
 
@@ -126,7 +133,7 @@ initHero(document.querySelector(".hero"));
 for (const root of document.querySelectorAll(".demo")) {
   const config = SECTIONS[root.dataset.section];
   if (root.id === "playground") {
-    playground = new PlaygroundSection(root, config);
+    playground = new Playground(root, config);
     continue;
   }
   if (!Array.isArray(config)) {
