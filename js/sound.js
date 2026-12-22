@@ -3,9 +3,20 @@
 
 import { random } from "./dither.js";
 
-export const RATE = 44100;    // samples per second, as on a CD
 export const SECONDS = 8;
-const LENGTH = RATE * SECONDS;
+
+/** Samples per second. The page sets this to the device's own rate (player.js). */
+export let RATE = 44100;
+let LENGTH = RATE * SECONDS;
+
+/** Choose the rate. Call before making any sound: earlier ones won't match. */
+export function setRate(rate) {
+  RATE = rate;
+  LENGTH = Math.round(RATE * SECONDS);
+  SIZE = RATE > 50000 ? 8192 : 4096;  // keeps the pitch chart as fine at high rates
+  WINDOW = hann(SIZE);
+  nudges = shape = null;
+}
 
 // --- sounds to test with -----------------------------------------------------
 
@@ -32,13 +43,17 @@ function tune() {
   const lows = [-12, -16, -9, -14];
   const pluck = (step, at, loud, life) => {
     const f = 220 * 2 ** (step / 12), start = Math.round(at * RATE);
-    for (let i = 0; i < life * RATE * 4; i++) {
-      const t = i / RATE;
-      const v = Math.min(1, t / 0.004) * Math.exp(-t / life);
-      // Higher harmonics die away sooner, as on a plucked string.
-      let s = 0;
-      for (let h = 1; h <= 5; h++) s += (Math.sin(2 * Math.PI * f * h * t) / h ** 1.6) * Math.exp((-t * (h - 1)) / life);
-      out[(start + i) % LENGTH] += s * v * loud;  // tails run on into the loop's start
+    for (let h = 1; h <= 5 && f * h < RATE / 2; h++) {
+      // A decaying sine is a point going round a shrinking circle: turn and
+      // shrink it a little per sample. Higher harmonics die away sooner, as on
+      // a plucked string.
+      const shrink = Math.exp(-h / (life * RATE)), turn = (2 * Math.PI * f * h) / RATE;
+      const c = Math.cos(turn) * shrink, s = Math.sin(turn) * shrink;
+      let x = loud / h ** 1.6, y = 0;
+      for (let i = 0; i < life * RATE * 4; i++) {
+        out[(start + i) % LENGTH] += y * Math.min(1, i / (0.004 * RATE));  // tails run on into the loop's start
+        [x, y] = [x * c - y * s, x * s + y * c];
+      }
     }
   };
   notes.forEach((n, i) => pluck(n, i * 0.5, 0.8 * 0.86 ** i, 0.45));
@@ -72,10 +87,43 @@ function triangular() {
   return (nudges = Float32Array.from({ length: LENGTH }, () => next() - next()));
 }
 
-// How much of each of the last five mistakes to take back from the next sample.
-// It empties the noise out of the pitches ears notice most (Lipshitz, Vanderkooy
-// and Wannamaker, 1991).
-const SHAPE = [2.033, -2.165, 1.959, -1.59, 0.6149];
+const TAPS = 9;
+const MOST = 16;  // the noise may grow to this many times its power (12 dB), no more
+
+/**
+ * How much of each of the last few mistakes to take back from the next sample.
+ *
+ * The best recipe depends on the sample rate, so work it out: the noise as ears
+ * hear it is smallest when each mistake is predicted as well as possible in the
+ * pitches ears hear. That's linear prediction (Levinson and Durbin's method) on
+ * the hearing curve. A little is added to the curve at every pitch, just enough
+ * that the noise pushed out of the way doesn't grow past MOST.
+ */
+let shape;
+export function shaper() {
+  if (shape) return shape;
+  const n = 512;
+  const curve = Float64Array.from({ length: n }, (_, i) => hearing(((i + 0.5) * RATE) / (2 * n)));
+  const solve = floor => {
+    const r = Array.from({ length: TAPS + 1 }, (_, lag) =>
+      curve.reduce((s, v, i) => s + (v + floor) * Math.cos((Math.PI * (i + 0.5) * lag) / n), 0));
+    let a = [], error = r[0];
+    for (let m = 0; m < TAPS; m++) {
+      const k = (r[m + 1] - a.reduce((s, v, j) => s + v * r[m - j], 0)) / error;
+      a = [...a.map((v, j) => v - k * a[m - 1 - j]), k];
+      error *= 1 - k * k;
+    }
+    return a;
+  };
+  const growth = a => 1 + a.reduce((s, v) => s + v * v, 0);
+  let low = -8, high = 2;  // powers of ten
+  for (let i = 0; i < 24; i++) {
+    const mid = (low + high) / 2;
+    if (growth(solve(10 ** mid)) > MOST) low = mid;
+    else high = mid;
+  }
+  return (shape = solve(10 ** high));
+}
 
 /**
  * Round to 2^bits steps. dither 0–1: 1 is the right amount of noise.
@@ -85,11 +133,11 @@ export function roundSound(samples, bits, dither = 0, shaping = 0) {
   const half = 2 ** (bits - 1);
   const out = new Float32Array(samples.length);
   const noise = triangular();
-  const taps = SHAPE.map((c, i) => c * shaping ** (i + 1));
-  const past = [0, 0, 0, 0, 0];
+  const taps = shaper().map((c, i) => c * shaping ** (i + 1));
+  const past = taps.map(() => 0);
   for (let i = 0; i < samples.length; i++) {
     let want = samples[i] * half;
-    if (shaping) for (let k = 0; k < 5; k++) want -= taps[k] * past[k];
+    if (shaping) for (let k = 0; k < TAPS; k++) want -= taps[k] * past[k];
     const got = Math.min(half - 1, Math.max(-half, Math.round(want + dither * noise[i % LENGTH])));
     if (shaping) {
       // Ignore what clipping did, or the mistakes would feed on themselves.
@@ -104,8 +152,8 @@ export function roundSound(samples, bits, dither = 0, shaping = 0) {
 
 // --- measuring ---------------------------------------------------------------
 
-const SIZE = 4096;
-const WINDOW = Float64Array.from({ length: SIZE }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
+const hann = n => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+let SIZE = 4096, WINDOW = hann(SIZE);
 
 /** In-place fast Fourier transform. Length must be a power of two. */
 export function fft(re, im) {
@@ -135,7 +183,7 @@ export function fft(re, im) {
 
 /**
  * The power at each pitch around `centre`, averaged over a few overlapping
- * stretches. Entry i is at i × RATE / 4096 Hz. A full-volume tone peaks at 1.
+ * stretches. Entry i is at hertz(i). A full-volume tone peaks at 1.
  */
 export function spectrum(at, length, centre, stretches = 6) {
   const total = new Float64Array(SIZE / 2);

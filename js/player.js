@@ -1,12 +1,34 @@
 // Playing and capturing sound. Only one sound plays at a time across the page,
 // nothing plays until the reader asks, and it never gets louder than CEILING.
 
-import { level, RATE, SECONDS } from "./sound.js";
+import { level, RATE, SECONDS, setRate } from "./sound.js";
 
 const CEILING = 0.6;
 const FADE = 0.02;  // seconds: long enough to hide clicks
 
 let context, stopOther;
+
+let device;
+/**
+ * Work at the device's own sample rate, so nothing is converted on its way to
+ * the speaker and what's heard is exactly what was rounded. Very high rates are
+ * halved, which divides evenly and saves a lot of work. Returns
+ * { device, used }, with device null if the browser won't say.
+ */
+export function useDeviceRate() {
+  if (device === undefined) {
+    device = null;
+    try {
+      const probe = new AudioContext();  // allowed before a tap, as it plays nothing
+      device = probe.sampleRate;
+      probe.close();
+    } catch { /* no sound here: the charts still work */ }
+    let rate = device ?? 44100;
+    while (rate > 96000) rate /= 2;
+    setRate(rate);
+  }
+  return { device, used: RATE };
+}
 
 /** Browsers only allow sound after a tap, so this is called from one. */
 function ready() {

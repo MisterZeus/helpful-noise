@@ -362,8 +362,12 @@
         <h2>11. Hear the rounding</h2>
         <p>
           Sound can be rounded too. A recording is a long list of numbers
-          saying where the wave is, <abbr title="On a CD. Each number is called a sample">44,100 times a second</abbr>. Store each number
-          with only a few <abbr title="Binary digits, each a 0 or a 1. Six of them can count 64 steps">bits</abbr> and it has to snap to the nearest step.
+          saying where the wave is, called samples. <span data-sample-rate>Most
+          devices play 44,100 or 48,000 of them a second.</span> This is the
+          <strong><abbr title="Also called the sampling rate, and measured in hertz (Hz). The highest pitch a sound can hold is half its sample rate">sample rate</abbr></strong>.
+        </p>
+        <p>
+          Store each sample with only a few <abbr title="Binary digits, each a 0 or a 1. Six of them can count 64 steps">bits</abbr> and it has to snap to the nearest step.
         </p>
         <p>
           This tone fades away to nothing, or should do. With
@@ -407,7 +411,7 @@
         <p>
           This is <strong><abbr title="Moving rounding noise to pitches, or detail, where it's harder to notice">noise shaping</abbr></strong>. It works like section 6: each
           sample's mistake is taken back from the samples that follow. Done
-          with the right mix of the last five mistakes, the noise drains out of
+          with the right mix of the last nine mistakes, the noise drains out of
           the middle and piles up at the top.
         </p>
         <p class="hint">
