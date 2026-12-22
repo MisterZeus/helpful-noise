@@ -152,7 +152,98 @@
       </div>
     </section>
 
-    <p class="next">Next: ordered patterns, which swap the randomness for a repeating grid.</p>
+    <section class="demo" data-section="patterns">
+      <div class="text">
+        <h2>5. Ordered patterns</h2>
+        <p>
+          The nudges don't have to be random. They only have to be
+          <strong>fair</strong>: spread evenly between dark and light. So
+          write them once on a small tile, and repeat the tile across the
+          picture like wallpaper.
+        </p>
+        <p>
+          The numbers show the order in which the dots turn white as the light
+          rises. In a <strong><abbr title="Named after Bryce Bayer of Kodak, who published it in 1973. He also invented the colour filter used in most digital cameras">Bayer grid</abbr></strong>, each new dot lands as far as it can from
+          the others, so the dots stay evenly spaced. The result has no
+          clumps, but it has a crosshatch look that many old computer games
+          share.
+        </p>
+        <p class="hint">
+          Compare the grids. A 2 × 2 tile has only four dots, so it can make
+          only five shades. An 8 × 8 tile can make 65.
+        </p>
+        <p class="hint">
+          Now try <em>Halftone dots</em>. It does the opposite: neighbours turn
+          white one after another, so they join into one growing blob. It looks
+          coarser, but ink spreads and tiny specks print badly, so newspapers
+          use blobs. <a href="https://greeky.org/colour-dots/">Colour Dots</a>
+          is all about these.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="diffusion">
+      <div class="text">
+        <h2>6. Passing the mistake along</h2>
+        <p>
+          Noise and patterns decide in advance. This method watches what it
+          does. Round one dot, see how wrong you were, and ask the neighbours
+          to make up for it. If a dot came out too dark, the dots after it get
+          a little lighter.
+        </p>
+        <p>
+          This is <strong><abbr title="Spreading each dot's rounding mistake over neighbours that haven't been rounded yet">error diffusion</abbr></strong>. The version by Robert Floyd and
+          Louis Steinberg, from 1976, is still used today. Edges and fine
+          detail come out much crisper.
+        </p>
+        <p class="hint">
+          Press <em>Next dot</em> a few times and read what happens, or press
+          <em>Play</em>. Watch the two <em>Light</em> figures draw closer as
+          more dots are done.
+        </p>
+        <p class="hint">
+          <em>Atkinson</em>, from Bill Atkinson of the original Macintosh team,
+          passes on only three quarters of each mistake. Pale and dark areas
+          go clean, for more punch but less accuracy. The
+          <em>Mistake from afar</em> goes up.
+        </p>
+        <p class="hint">
+          Look closely at smooth areas for wandering lines, called
+          <em>worms</em>. And because every dot depends on the ones before it,
+          changing one can change all the rest. That's why this method flickers
+          in video.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="blue-noise">
+      <div class="text">
+        <h2>7. Blue noise</h2>
+        <p>
+          Random noise is lumpy: by pure chance some dots huddle and others
+          leave holes, and your eye finds the blotches. Patterns are even, but
+          your eye finds the grid. Can you have neither?
+        </p>
+        <p>
+          <strong>Blue noise</strong> is random, but with elbow room. No two
+          dots crowd each other, and no gap is left too big. The name comes
+          from light: blue is the fast-changing end of the rainbow, and this
+          noise has only fine, fast-changing detail, with no big blotches.
+        </p>
+        <p class="hint">
+          Turn on <em>Squint</em> above the picture. The random square turns
+          cloudy while the blue one goes nearly flat.
+        </p>
+        <p class="hint">
+          Making blue noise is slow, so this page carries a ready-made tile,
+          128 dots wide, and repeats it. After that it's as quick as a Bayer
+          grid, and each dot stands alone, so it stays steady in video. Many
+          modern games use it.
+        </p>
+      </div>
+    </section>
+
+    <p class="next">Next: a handful of colours, as on old computers.</p>
   </main>
 
   <footer class="site-footer">

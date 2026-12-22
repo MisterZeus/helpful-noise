@@ -1,13 +1,15 @@
-// Section 3 (a gradient) and section 4 (a picture), rounded to a few shades.
+// Section 3's gradient, and the picture with a divider used by sections 4 to 7.
 //
 // State: count (number of shades), noise (0–1; 1 is as wide as the gap between
-// neighbouring shades), dot (CSS pixels per dot), blur (Squint). Section 4 adds
-// picture, against (what's left of the divider) and split (where it is, 0–1).
+// neighbouring shades), dot (CSS pixels per dot), blur (Squint). Pictures add
+// picture, against and method (names from methods.js: left and right of the
+// divider) and split (where the divider is, 0–1).
 
 import { Demo, fit, paint, percent, points } from "./demo.js";
 import { PX } from "./controls.js";
-import { greyCss, lightToSrgb, mistakeFromAfar, noiseField, roundPicture, shades } from "./dither.js";
-import { PICTURES, loadPicture, readImage, toDots } from "./pictures.js";
+import { greyCss, mistakeFromAfar, noiseField, roundPicture, shades } from "./dither.js";
+import { applyMethod, menu, METHODS } from "./methods.js";
+import { loadPicture, onOwnPhoto, PICTURES, readImage, setOwnPhoto, toDots } from "./pictures.js";
 import { wave } from "./drift.js";
 
 const COUNT = { kind: "range", key: "count", label: "Shades", min: 2, max: 16, format: v => `${v}` };
@@ -24,6 +26,11 @@ const READOUT = `
     </dl>
     <div class="actions"></div>
   </div>`;
+
+/** The same for a picture, naming whichever two methods are compared. */
+const COMPARE_READOUT = READOUT.replace("<dt>Plain rounding</dt>", `<dt data-name="left"></dt>`)
+  .replace("<dt>With noise</dt>", `<dt data-name="right"></dt>`)
+  .replace(`data-out="plain"`, `data-out="left"`).replace(`data-out="noisy"`, `data-out="right"`);
 
 const average = a => a.reduce((s, v) => s + v, 0) / a.length;
 
@@ -87,23 +94,30 @@ export class PictureSection extends Demo {
     stage.innerHTML = `
       <figure class="compare">
         <div class="canvas-wrap"><canvas role="img"></canvas><div class="divider" aria-hidden="true"></div></div>
-        <figcaption><span data-side="left"></span><span>Noise, then rounding</span></figcaption>
+        <figcaption><span data-name="left"></span><span data-name="right"></span></figcaption>
       </figure>
       <p class="credit"></p>
       <div class="canvas-actions"></div>
-      <div class="controls"></div>${READOUT}`;
-    this.noise = noiseField(3);
+      <div class="controls"></div>${COMPARE_READOUT}`;
     this.canvas = this.$("canvas");
+    const { against, methods = [], noise } = this.config;
     this.buildControls([
       { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) },
-      { kind: "select", key: "against", label: "Compare with", options: [["plain", "Plain rounding"], ["original", "Original"]] },
+      { kind: "select", key: "against", label: "Compare with", options: menu(against) },
       { kind: "range", key: "split", label: "Divider", min: 0, max: 1, step: 0.01, format: percent },
-      COUNT, NOISE, DOT, BLUR,
+      ...(methods.length ? [{ kind: "select", key: "method", label: this.config.methodLabel, options: menu(methods) }] : []),
+      COUNT, ...(noise ? [NOISE] : []), DOT, BLUR,
     ]);
     this.buildButtons();
     this.buildUpload();
     this.buildSquint(5);
     this.buildDrag();
+    // A photo opened in one section can be chosen in the others too.
+    onOwnPhoto(() => {
+      const menu = this.controls[0].input;
+      if (![...menu.options].some(o => o.value === "own")) menu.add(new Option("Your photo", "own"));
+      if (this.state.picture === "own") this.load();
+    });
     this.load();
   }
 
@@ -130,14 +144,12 @@ export class PictureSection extends Demo {
       input.value = "";
       if (!file) return;
       try {
-        this.own = await readImage(file);
+        setOwnPhoto(await readImage(file));
         note.textContent = usual;
       } catch {
         note.textContent = "That file couldn't be opened as a picture. Try a JPEG or PNG.";
         return;
       }
-      const menu = this.controls[0].input;
-      if (![...menu.options].some(o => o.value === "own")) menu.add(new Option("Your photo", "own"));
       this.stop();
       this.state.picture = "own";
       this.sync();
@@ -157,9 +169,9 @@ export class PictureSection extends Demo {
       credit.append("Photo: ", a, " (public domain, cropped)");
     }
     this.canvas.setAttribute("aria-label",
-      `${info?.alt ?? "Your photo"}, using only a few shades, with and without noise`);
+      `${info?.alt ?? "Your photo"}, using only a few shades, in two ways side by side`);
     try {
-      const picture = name === "own" ? this.own : await loadPicture(name);
+      const picture = await loadPicture(name);
       if (this.state.picture !== name) return;  // another was chosen meanwhile
       this.picture = picture;
       this.dots = null;
@@ -201,33 +213,32 @@ export class PictureSection extends Demo {
   // --- drawing ---------------------------------------------------------------
 
   draw() {
-    const { count, noise, dot, blur, split, against } = this.state;
+    const { count, noise, dot, blur, split, against, method } = this.state;
     const { canvas } = this;
     this.$(".divider").style.left = `${split * 100}%`;
-    this.$("[data-side=left]").textContent = against === "plain" ? "Plain rounding" : "Original";
+    for (const [side, name] of [["left", against], ["right", method]]) {
+      this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = METHODS[name]));
+    }
     const size = fit(canvas, dot);
     if (!this.picture) return;
     const { cols, rows } = size;
-
-    // Moving the divider changes nothing else, so only redo the rounding when
-    // the picture, dots, shades or noise change.
-    const key = [cols, rows, count, noise].join();
     if (!this.dots || this.dots.cols !== cols || this.dots.rows !== rows) {
       const light = toDots(this.picture, cols, rows);
-      this.dots = { cols, rows, light, shown: Uint8Array.from(light, lightToSrgb), mean: average(light) };
+      this.dots = { cols, rows, light, mean: average(light) };
     }
+
+    // Moving the divider changes neither side, so only redo a side when its
+    // picture, dots, method, shades or noise change.
     const d = this.dots;
-    if (d.key !== key) {
-      d.key = key;
-      const palette = shades(count);
-      d.plain = roundPicture(d.light, cols, rows, palette, 0, this.noise);
-      d.noisy = roundPicture(d.light, cols, rows, palette, noise, this.noise);
-      this.$("[data-out=plain]").textContent = points(mistakeFromAfar(d.light, d.plain, cols, rows));
-      this.$("[data-out=noisy]").textContent = points(mistakeFromAfar(d.light, d.noisy, cols, rows));
+    for (const [side, name] of [["left", against], ["right", method]]) {
+      const key = [name, count, noise].join();
+      if (d[side]?.key === key) continue;
+      const shown = applyMethod(name, d.light, cols, rows, { count, noise });
+      d[side] = { key, shown };
+      this.$(`[data-out=${side}]`).textContent = points(mistakeFromAfar(d.light, shown, cols, rows));
     }
-    const left = against === "plain" ? d.plain : d.shown;
-    paint(canvas, size, i => left[i]);
-    paint(canvas, size, i => d.noisy[i], split);
+    paint(canvas, size, i => d.left.shown[i]);
+    paint(canvas, size, i => d.right.shown[i], split);
     canvas.style.filter = blur ? this.squint : "none";
     canvas.parentElement.style.background = greyCss(d.mean);
   }

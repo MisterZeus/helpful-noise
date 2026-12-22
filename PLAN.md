@@ -5,7 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–2 built (page shell, header, sections 1–4). Next: milestone 3.
+> Status: milestones 1–3 built (page shell, header, sections 1–7), live on
+> GitHub Pages. Next: milestone 4.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -132,7 +133,10 @@ waveform and frequency displays, and the stage 3 simulations.
   blurs the pattern and ruins the demo.
 - **Speed.** Error diffusion can't run in parallel. Keep pictures small
   (about 400 px wide) and move the work to a Web Worker if dragging stutters.
-- **Blue noise.** Ship one small ready-made tile, and record how it was made.
+- **Blue noise.** One ready-made 128 × 128 tile (22 KB), made by
+  `tools/make-blue-noise.mjs` with the void-and-cluster method.
+- **Error diffusion runs left to right on every row.** Simpler to explain than
+  alternating, at the cost of a few more worms. Mistakes at the edges are lost.
 - **JPEG demo.** Use the browser's own encoder. File sizes vary a little
   between browsers, so don't quote exact numbers in the text.
 - **Reader's files and microphone.** Processed on the device, never uploaded.
