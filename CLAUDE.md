@@ -12,4 +12,5 @@ decisions there. [README.md](README.md) has the code map.
 - Anything that moves needs a way to stop it and stays still under `prefers-reduced-motion`. No large area may flash more than three times a second. A demo that flickers sets `get flashes()` to true, which shows the yellow warning to the left of its Play button.
 - Readers' photos and sounds stay on their device. A photo is kept in local storage for 24 hours, then removed; sounds aren't kept.
 - British spelling, plain language, short sentences. Explain terms with `<abbr title>`.
+- A new module needs a `modulepreload` line in `index.html`. Make anything slow when it's first needed (`arrive()` or `draw()`), never while the page loads.
 - Check at 320, 390, 768 and 1200 px: no console errors, no sideways scrolling.

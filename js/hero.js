@@ -31,7 +31,7 @@ export function initHero(hero) {
   button.setAttribute("aria-label", "Replay the title animation");
   hero.append(button);
 
-  let cols, rows, target, noise, cell, small, start = performance.now(), frame = 0;
+  let cols, rows, target, noise, cell, small, start = performance.now(), frame = 0, last = 0, visible = true;
 
   function layout() {
     const r = hero.getBoundingClientRect();
@@ -46,14 +46,17 @@ export function initHero(hero) {
     const t = makeCanvas(cols, rows);
     const c = t.getContext("2d", { willReadFrequently: true });
     const lines = r.width < 760 ? h1.textContent.trim().split(/\s+/) : [h1.textContent.trim()];
+    // The title gets the space above the card, in dots.
+    const card = hero.querySelector(".hero-card").getBoundingClientRect();
+    const room = ((card.top - r.top) * dpr) / cell;
     const font = px => `800 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     c.font = font(100);
     const widest = Math.max(...lines.map(l => c.measureText(l).width));
-    const size = Math.min((cols * 0.86 * 100) / widest, (rows * 0.5) / lines.length);
+    const size = Math.min((cols * 0.86 * 100) / widest, (room * 0.7) / lines.length);
     c.font = font(size);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    lines.forEach((l, i) => c.fillText(l, cols / 2, rows * 0.4 + (i - (lines.length - 1) / 2) * size));
+    lines.forEach((l, i) => c.fillText(l, cols / 2, room / 2 + (i - (lines.length - 1) / 2) * size));
     const a = c.getImageData(0, 0, cols, rows).data;
     const next = random(7);
     target = new Float32Array(cols * rows);
@@ -85,18 +88,24 @@ export function initHero(hero) {
   }
 
   function tick(now) {
-    const p = still.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 1000 / SECONDS));
-    draw(p);
+    // Once it's scrolled away there's nothing to watch, so finish at once.
+    const p = still.matches || !visible ? 1 : Math.min(1, Math.max(0, (now - start) / 1000 / SECONDS));
+    if (p === 1 || now - last > 30) {  // about 30 frames a second is plenty
+      last = now;
+      draw(p);
+    }
     frame = p < 1 ? requestAnimationFrame(tick) : 0;
   }
   function run() {
     cancelAnimationFrame(frame);
+    last = 0;
     button.hidden = still.matches;
     tick(performance.now());
   }
 
   button.addEventListener("click", () => { start = performance.now(); run(); });
   new ResizeObserver(() => { layout(); run(); }).observe(hero);
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(hero);
   still.addEventListener("change", run);
   dark.addEventListener("change", run);
 }

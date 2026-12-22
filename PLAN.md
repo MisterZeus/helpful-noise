@@ -5,8 +5,8 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestones 1–7 built: all three stages (sections 1–15 and the
-> playground) are live. Left: milestone 8, a final copy edit.
+> Status: all milestones done. Sections 1–15 and the playground are live, and
+> the copy, accessibility and speed were reviewed on 2026-12-22.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to

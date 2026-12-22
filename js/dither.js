@@ -22,11 +22,17 @@ export function random(seed) {
 }
 
 /** A square of random numbers from 0 to 1. It repeats beyond its edges. */
-export const NOISE_SIZE = 1024;
+export const NOISE_SIZE = 512;
 export function noiseField(seed) {
   const next = random(seed);
-  return Float32Array.from({ length: NOISE_SIZE * NOISE_SIZE }, next);
+  const field = new Float32Array(NOISE_SIZE * NOISE_SIZE);
+  for (let i = 0; i < field.length; i++) field[i] = next();
+  return field;
 }
+
+/** One field for every section to share, made when first needed. */
+let shared;
+export const plainNoise = () => (shared ??= noiseField(3));
 
 /**
  * Round one grey to black or white in cols × rows dots, after adding noise.

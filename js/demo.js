@@ -34,6 +34,7 @@ export class Demo {
       if (!e.isIntersecting) return;
       near.disconnect();
       this.near = true;
+      this.arrive();
       this.schedule();
     }, { rootMargin: "1000px" });
     near.observe(stage);
@@ -55,6 +56,9 @@ export class Demo {
 
   /** The reader took hold of something, which ends Animate!. */
   touched() { this.stop(); }
+
+  /** The reader has come close for the first time: fetch or make what's needed. */
+  arrive() {}
 
   /** A control moved. Subclasses can react to particular keys. */
   changed() { this.schedule(); }

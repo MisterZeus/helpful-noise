@@ -3,7 +3,7 @@
 
 import { PX } from "./controls.js";
 import { Demo, fit, paint, paintPixels, percent, points } from "./demo.js";
-import { greyCss, KERNELS, lightToSrgb, noiseField, shades, SRGB_TO_LIGHT } from "./dither.js";
+import { greyCss, KERNELS, lightToSrgb, plainNoise, shades, SRGB_TO_LIGHT } from "./dither.js";
 import { applyMethod, METHODS } from "./methods.js";
 import {
   colourMistake, diffuseColours, PALETTES, patternColours, pickColours, roundColours,
@@ -64,7 +64,7 @@ export class PaletteSection extends PictureSection {
     const colours = this.colours(d), { noise = 1 } = this.state;
     const index = name === "plain" ? roundColours(d.planes, colours)
       : KERNELS[name] ? diffuseColours(d.planes, d.cols, d.rows, colours, KERNELS[name], noise)
-        : patternColours(d.planes, d.cols, colours, TILES[name] ?? (this.randomField ??= noiseField(3)), noise);
+        : patternColours(d.planes, d.cols, colours, TILES[name] ?? plainNoise(), noise);
     return { index, colours, pixels: colours.map(pack) };
   }
 

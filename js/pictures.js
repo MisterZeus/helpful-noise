@@ -144,8 +144,8 @@ export function inColour(picture) {
  * half the light of white, so in pure black and white they'd be mostly black.
  */
 function brighten(light) {
-  const sorted = Float32Array.from({ length: 20000 }, (_, i) => light[Math.floor((i * light.length) / 20000)]).sort();
-  const low = sorted[100], range = Math.max(0.02, sorted[19899] - low);
+  const sorted = Float32Array.from({ length: 4000 }, (_, i) => light[Math.floor((i * light.length) / 4000)]).sort();
+  const low = sorted[20], range = Math.max(0.02, sorted[3979] - low);
   const stretch = v => Math.min(1, Math.max(0, (v - low) / range));
   const mean = g => sorted.reduce((s, v) => s + stretch(v) ** g, 0) / sorted.length;
   let lo = 0.4, hi = 1;
@@ -154,7 +154,10 @@ function brighten(light) {
     if (mean(mid) > 0.38) lo = mid;
     else hi = mid;
   }
-  for (let i = 0; i < light.length; i++) light[i] = stretch(light[i]) ** hi;
+  // Look the powers up in a table, closely spaced in the shadows: working out
+  // 700,000 of them would hold up a phone.
+  const table = Float32Array.from({ length: 4097 }, (_, i) => (i / 4096) ** (2 * hi));
+  for (let i = 0; i < light.length; i++) light[i] = table[Math.round(Math.sqrt(stretch(light[i])) * 4096)];
 }
 
 /** Shrink a picture to cols × rows dots by averaging its light. */

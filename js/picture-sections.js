@@ -8,7 +8,7 @@
 
 import { Demo, fit, paint, percent, points } from "./demo.js";
 import { PX } from "./controls.js";
-import { greyCss, mistakeFromAfar, noiseField, roundPicture, shades } from "./dither.js";
+import { greyCss, mistakeFromAfar, plainNoise, roundPicture, shades } from "./dither.js";
 import { applyMethod, menu, METHODS } from "./methods.js";
 import { forgetOwnPhoto, loadPicture, onOwnPhoto, PICTURES, setOwnPhoto, toDots } from "./pictures.js";
 import { wave } from "./drift.js";
@@ -48,7 +48,6 @@ export class RampSection extends Demo {
       </div>
       <div class="canvas-actions"></div>
       <div class="controls"></div>${READOUT}`;
-    this.noise = noiseField(2);
     this.strips = ["original", "plain", "noisy"].map(n => this.$(`[data-strip=${n}]`));
     this.buildControls([COUNT, NOISE, DOT, BLUR]);
     this.buildButtons();
@@ -78,8 +77,8 @@ export class RampSection extends Demo {
       light[i] = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     }
     const palette = shades(count);
-    const a = roundPicture(light, cols, rows, palette, 0, this.noise);
-    const b = roundPicture(light, cols, rows, palette, noise, this.noise);
+    const a = roundPicture(light, cols, rows, palette, 0, plainNoise());
+    const b = roundPicture(light, cols, rows, palette, noise, plainNoise());
     paint(plain, size, i => a[i]);
     paint(noisy, size, i => b[i]);
     for (const c of [plain, noisy]) {
@@ -198,6 +197,7 @@ export class PictureSection extends Demo {
     }
     this.canvas.setAttribute("aria-label",
       `${info?.alt ?? "Your photo"}, using only a few shades, in two ways side by side`);
+    if (!this.near) return;  // arrive() fetches it once the reader is close
     try {
       const picture = await loadPicture(name);
       if (this.state.picture !== name) return;  // another was chosen meanwhile
@@ -208,6 +208,8 @@ export class PictureSection extends Demo {
       credit.textContent = "This photo couldn't be loaded. Choose another picture, or pick it again to retry.";
     }
   }
+
+  arrive() { this.load(); }
 
   changed(key) {
     if (key === "picture" || key === undefined) this.load();
