@@ -1,11 +1,12 @@
 // Sections 11 and 12: a sound rounded to a few steps, to hear and to see.
 //
 // State: sound (a name from SOUNDS, or "own"), method (which version plays),
-// bits, dither (0–1), shaping (0–1), at (the moment shown, 0–1), volume (0–1).
+// bits, dither (0–1), shaping (0–1), at (the moment shown, 0–1), volume (0–1),
+// soft (whether Soften highs is on).
 
 import { Demo, percent } from "./demo.js";
 import { Player, readSound, record, useDeviceRate } from "./player.js";
-import { dB, hertz, mistake, RATE, roundSound, SECONDS, SOUNDS, spectrum, VERSIONS } from "./sound.js";
+import { dB, hertz, mistake, RATE, roundSound, SECONDS, softened, SOUNDS, spectrum, VERSIONS } from "./sound.js";
 
 const LOW = 60, FLOOR = -100;  // what the pitch chart covers: Hz and dB
 const RECORD_SECONDS = 5;
@@ -76,6 +77,7 @@ export class SoundSection extends Demo {
       ...(versions.includes("shaped") ? [{ kind: "range", key: "shaping", label: "Shaping", min: 0, max: 1, step: 0.01, format: percent }] : []),
       { kind: "range", key: "at", label: "Moment", min: 0, max: 1, step: 0.001, format: v => `${(v * this.length() / RATE).toFixed(1)} s` },
       { kind: "range", key: "volume", label: "Volume", min: 0, max: 1, step: 0.01, format: percent },
+      { kind: "toggle", key: "soft", label: `<abbr title="A low-pass filter: it turns down pitches above about 10,000 Hz, in every version">Soften highs</abbr>` },
     ]);
     this.player = new Player(() => this.stop());
     this.buildButtons();
@@ -130,7 +132,14 @@ export class SoundSection extends Demo {
   changed(key) {
     if (key === undefined) {  // Reset
       this.player.setVolume(this.state.volume);
+      this.player.setSoft(this.state.soft);
       this.sync();
+    }
+    if (key === "soft") {  // the player changes this as it goes, so nothing restarts
+      this.player.setSoft(this.state.soft);
+      this.measured = null;
+      this.schedule();
+      return;
     }
     if (key === "volume") {
       this.player.setVolume(this.state.volume);
@@ -149,7 +158,8 @@ export class SoundSection extends Demo {
 
   play() {
     this.player.setVolume(this.state.volume);
-    this.player.play(this.version(this.state.method), this.state.at);
+    this.player.setSoft(this.state.soft);
+    this.player.play(this.version(this.state.method), this.state.at, true);
     this.playing = true;
     this.animateButton.textContent = "Stop";
     let last = 0;
@@ -246,7 +256,7 @@ export class SoundSection extends Demo {
     if (this.playing && method === this.measured && performance.now() - this.measuredAt < 500) return;
     this.measured = method;
     this.measuredAt = performance.now();
-    const m = method === "original" ? { plain: -120, heard: -120 } : mistake(original, shown, centre);
+    const m = method === "original" ? { plain: -120, heard: -120 } : mistake(original, shown, centre, this.state.soft);
     this.$("[data-out=plain]").textContent = decibels(m.plain);
     this.$("[data-out=heard]").textContent = decibels(m.heard);
   }
@@ -339,6 +349,7 @@ export class SoundSection extends Demo {
     // One value per two pixels: the loudest of the pitches that fall there.
     const line = samples => {
       const power = spectrum(j => samples[j], samples.length, centre, this.playing ? 3 : 6);
+      if (this.state.soft) power.forEach((v, i) => (power[i] = v * softened(hertz(i))));
       const pts = [];
       for (let px = 0; px <= w; px += 2) {
         const f0 = LOW * (HIGH / LOW) ** ((px - 1) / w), f1 = LOW * (HIGH / LOW) ** ((px + 1) / w);
