@@ -101,7 +101,8 @@ export class PaletteSection extends PictureSection {
 // 2.3.1 limits, and in the picture neighbouring dots (3 px at most) change at
 // different moments, so no area flashes as a whole. Both start stopped.
 
-const TICKS = 32;  // how much of the past the strip shows
+const AHEAD = 16;   // how many ticks the strip shows either side of now
+const PAST = 100;   // how many ticks, up to now, the share of time covers
 
 export class LampDemo extends Demo {
   build(stage) {
@@ -120,7 +121,9 @@ export class LampDemo extends Demo {
         <dt>Share of time on</dt><dd data-out="got"></dd>
       </dl><div class="actions"></div></div>`;
     this.ticks = this.$(".ticks");
-    this.ticks.append(...Array.from({ length: TICKS }, () => document.createElement("i")));
+    // The middle cell is now: what's to come is on its right, the past on its left.
+    this.ticks.append(...Array.from({ length: 2 * AHEAD + 1 }, () => document.createElement("i")));
+    this.ticks.children[AHEAD].dataset.now = "";
     this.buildControls([
       { kind: "range", key: "grey", label: "Light", min: 0, max: 1, step: 0.01, format: percent },
       {
@@ -140,20 +143,21 @@ export class LampDemo extends Demo {
   changed(key) {
     if (key !== "speed") {
       this.debt = 0;
-      this.past = [];
-      for (let i = 0; i < 100; i++) this.tick();
+      this.plan = [];
+      for (let i = 0; i < PAST + AHEAD; i++) this.tick();
     }
     this.schedule();
   }
 
   // Section 6's error diffusion, along time: save up the light owed, and
-  // switch on whenever there's enough for one full tick.
+  // switch on whenever there's enough for one full tick. The plan runs AHEAD
+  // ticks into the future, so each new tick joins at the far end.
   tick() {
     this.debt += this.state.grey;
     const on = this.debt >= 1 - 1e-9;
     if (on) this.debt -= 1;
-    this.past.push(on ? 1 : 0);
-    if (this.past.length > 100) this.past.shift();
+    this.plan.push(on ? 1 : 0);
+    if (this.plan.length > PAST + AHEAD) this.plan.shift();
   }
 
   play() {
@@ -174,12 +178,13 @@ export class LampDemo extends Demo {
   }
 
   draw() {
-    const recent = this.past.slice(-TICKS);
-    [...this.ticks.children].forEach((t, i) => (t.className = recent[i] ? "on" : ""));
-    this.$("[data-lamp=blink]").style.background = greyCss(recent.at(-1));
+    const past = this.plan.slice(0, PAST);  // up to and including now
+    const shown = this.plan.slice(-(2 * AHEAD + 1));
+    [...this.ticks.children].forEach((t, i) => (t.className = shown[i] ? "on" : ""));
+    this.$("[data-lamp=blink]").style.background = greyCss(past.at(-1));
     this.$("[data-lamp=steady]").style.background = greyCss(this.state.grey);
     this.$("[data-out=want]").textContent = percent(this.state.grey);
-    this.$("[data-out=got]").textContent = percent(this.past.reduce((s, v) => s + v, 0) / this.past.length);
+    this.$("[data-out=got]").textContent = percent(past.reduce((s, v) => s + v, 0) / PAST);
   }
 }
 
