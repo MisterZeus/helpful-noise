@@ -4,7 +4,7 @@
 // zoom (1 is close up, smaller is further away), blur (Squint).
 
 import { Demo, fit, paint, percent } from "./demo.js";
-import { greyCss, noiseField, roundWithNoise } from "./dither.js";
+import { greyCss, noiseField, plainNoise, roundWithNoise } from "./dither.js";
 import { wave } from "./drift.js";
 
 const DOT = 8;  // CSS pixels per dot, close up
@@ -22,7 +22,7 @@ const CONTROLS = {
   blur: { kind: "toggle", key: "blur", label: "Squint (blur)" },
 };
 
-let seed = 1;
+let seed = 100;
 
 export class GreySection extends Demo {
   constructor(root, config) {
@@ -49,7 +49,6 @@ export class GreySection extends Demo {
         </dl>
         <div class="actions"></div>
       </div>`;
-    this.noise = noiseField(seed);
     this.canvas = this.$("canvas");
     this.buildControls(this.config.controls.map(name => CONTROLS[name]));
     this.buildButtons();
@@ -77,7 +76,7 @@ export class GreySection extends Demo {
     const size = fit(canvas, DOT * zoom);
     const n = size.cols * size.rows;
     if (this.bits?.length !== n) this.bits = new Uint8Array(n);
-    const share = roundWithNoise(grey, noise, this.noise, size.cols, size.rows, this.bits);
+    const share = roundWithNoise(grey, noise, this.noise ?? plainNoise(), size.cols, size.rows, this.bits);
     paint(canvas, size, i => this.bits[i] * 255);
     canvas.style.filter = blur ? this.squint : "none";
     canvas.parentElement.style.background = greyCss(share);  // blurred edges fade into this

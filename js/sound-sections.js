@@ -92,7 +92,22 @@ export class SoundSection extends Demo {
 
   // --- the sound and its versions ----------------------------------------------
 
+  /** Get ready in small steps, so scrolling never has to wait for all of them. */
+  arrive() {
+    this.waiting = true;
+    const steps = [tellRate, () => this.original(), () => this.version(this.state.method), () => {
+      this.waiting = false;
+      this.schedule();
+    }];
+    const next = () => {
+      steps.shift()();
+      if (steps.length) setTimeout(next);
+    };
+    setTimeout(next);
+  }
+
   original() {
+    tellRate();  // the rate must be settled before the first sound is made
     const { sound } = this.state;
     if (sound === "own") return own.samples;
     return (made[sound] ??= SOUNDS[sound].make());
@@ -215,7 +230,7 @@ export class SoundSection extends Demo {
   // --- drawing -----------------------------------------------------------------
 
   draw() {
-    tellRate();  // before the first sound is made
+    if (this.waiting) return;
     const { method, bits, at } = this.state;
     for (const b of this.buttons) b.setAttribute("aria-pressed", b.dataset.version === method);
     const original = this.original(), shown = this.version(method);
@@ -227,6 +242,10 @@ export class SoundSection extends Demo {
     this.drawPitch(original, method === "original" ? null : shown, centre, colours);
     this.$("[data-out=rate]").textContent = `${RATE.toLocaleString("en-GB")} Hz`;
     this.$("[data-out=steps]").textContent = method === "original" ? "all" : (2 ** bits).toLocaleString("en-GB");
+    // While playing, twice a second is as fast as anyone can read.
+    if (this.playing && method === this.measured && performance.now() - this.measuredAt < 500) return;
+    this.measured = method;
+    this.measuredAt = performance.now();
     const m = method === "original" ? { plain: -120, heard: -120 } : mistake(original, shown, centre);
     this.$("[data-out=plain]").textContent = decibels(m.plain);
     this.$("[data-out=heard]").textContent = decibels(m.heard);
@@ -319,7 +338,7 @@ export class SoundSection extends Demo {
 
     // One value per two pixels: the loudest of the pitches that fall there.
     const line = samples => {
-      const power = spectrum(j => samples[j], samples.length, centre);
+      const power = spectrum(j => samples[j], samples.length, centre, this.playing ? 3 : 6);
       const pts = [];
       for (let px = 0; px <= w; px += 2) {
         const f0 = LOW * (HIGH / LOW) ** ((px - 1) / w), f1 = LOW * (HIGH / LOW) ** ((px + 1) / w);

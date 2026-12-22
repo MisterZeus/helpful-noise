@@ -50,9 +50,13 @@ function tune() {
       const shrink = Math.exp(-h / (life * RATE)), turn = (2 * Math.PI * f * h) / RATE;
       const c = Math.cos(turn) * shrink, s = Math.sin(turn) * shrink;
       let x = loud / h ** 1.6, y = 0;
-      for (let i = 0; i < life * RATE * 4; i++) {
-        out[(start + i) % LENGTH] += y * Math.min(1, i / (0.004 * RATE));  // tails run on into the loop's start
-        [x, y] = [x * c - y * s, x * s + y * c];
+      const attack = 0.004 * RATE, end = (7 * life * RATE) / h;  // by then it's too faint to hear
+      for (let i = 0, j = start; i < end; i++, j++) {
+        if (j >= LENGTH) j -= LENGTH;  // tails run on into the loop's start
+        out[j] += i < attack ? (y * i) / attack : y;
+        const turned = x * c - y * s;
+        y = x * s + y * c;
+        x = turned;
       }
     }
   };
@@ -158,6 +162,7 @@ export function roundSound(samples, bits, dither = 0, shaping = 0) {
 const hann = n => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
 let SIZE = 4096, WINDOW = hann(SIZE);
 
+let turns;  // cosines and sines for the last size used
 /** In-place fast Fourier transform. Length must be a power of two. */
 export function fft(re, im) {
   const n = re.length;
@@ -170,12 +175,16 @@ export function fft(re, im) {
       [im[i], im[j]] = [im[j], im[i]];
     }
   }
+  if (turns?.length !== n) {
+    turns = Float64Array.from({ length: n }, (_, i) =>
+      (i % 2 ? Math.sin : Math.cos)((-2 * Math.PI * (i >> 1)) / n));
+  }
   for (let len = 2; len <= n; len <<= 1) {
-    const step = (-2 * Math.PI) / len, half = len >> 1;
-    for (let k = 0; k < half; k++) {
-      const c = Math.cos(step * k), s = Math.sin(step * k);
-      for (let i = k; i < n; i += len) {
-        const j = i + half;
+    const half = len >> 1, skip = (n / len) * 2;
+    for (let from = 0; from < n; from += len) {
+      for (let k = 0; k < half; k++) {
+        const c = turns[k * skip], s = turns[k * skip + 1];
+        const i = from + k, j = i + half;
         const x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c;
         re[j] = re[i] - x; im[j] = im[i] - y;
         re[i] += x; im[i] += y;

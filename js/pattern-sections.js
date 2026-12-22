@@ -3,7 +3,7 @@
 
 import { Demo, fit, paint, percent, points } from "./demo.js";
 import { PX } from "./controls.js";
-import { greyCss, KERNELS, mistakeFromAfar, noiseField } from "./dither.js";
+import { greyCss, KERNELS, mistakeFromAfar, plainNoise } from "./dither.js";
 import { menu } from "./methods.js";
 import { ORDERS, TILES } from "./patterns.js";
 import { wave } from "./drift.js";
@@ -216,7 +216,6 @@ export class NoisePair extends Demo {
         <dt>Random noise</dt><dd data-out="random"></dd>
         <dt>Blue noise</dt><dd data-out="blue"></dd>
       </dl><div class="actions"></div></div>`;
-    this.fields = { random: noiseField(5), blue: TILES.blue };
     this.squares = this.stage.querySelectorAll("canvas");
     this.buildControls([
       LIGHT,
@@ -234,7 +233,7 @@ export class NoisePair extends Demo {
   draw() {
     const { grey, dot, blur } = this.state;
     for (const canvas of this.squares) {
-      const name = canvas.dataset.noise, field = this.fields[name];
+      const name = canvas.dataset.noise, field = name === "blue" ? TILES.blue : plainNoise();
       const n = Math.sqrt(field.length);
       const size = fit(canvas, dot);
       const { cols, rows } = size;

@@ -23,6 +23,31 @@
   <meta property="og:image:alt" content="A fox drawn entirely in teal dots, beside the title Helpful Noise">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
+  <!-- Every module main.js leads to, so they download together. Add new ones here. -->
+  <link rel="modulepreload" href="js/abbr-tips.js">
+  <link rel="modulepreload" href="js/blue-noise.js">
+  <link rel="modulepreload" href="js/controls.js">
+  <link rel="modulepreload" href="js/demo.js">
+  <link rel="modulepreload" href="js/dither.js">
+  <link rel="modulepreload" href="js/drift.js">
+  <link rel="modulepreload" href="js/hero.js">
+  <link rel="modulepreload" href="js/machine-maths.js">
+  <link rel="modulepreload" href="js/machines.js">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/methods.js">
+  <link rel="modulepreload" href="js/more-pictures.js">
+  <link rel="modulepreload" href="js/own-photo.js">
+  <link rel="modulepreload" href="js/palettes.js">
+  <link rel="modulepreload" href="js/pattern-sections.js">
+  <link rel="modulepreload" href="js/patterns.js">
+  <link rel="modulepreload" href="js/picture-sections.js">
+  <link rel="modulepreload" href="js/pictures.js">
+  <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/playground.js">
+  <link rel="modulepreload" href="js/section.js">
+  <link rel="modulepreload" href="js/share.js">
+  <link rel="modulepreload" href="js/sound-sections.js">
+  <link rel="modulepreload" href="js/sound.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
     integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
@@ -41,6 +66,7 @@
   </header>
 
   <main>
+    <noscript><p class="no-js">This page's demos need JavaScript, which is switched off. You can still read the text.</p></noscript>
     <details class="contents">
       <summary>Contents</summary>
       <nav aria-label="Contents">
@@ -201,16 +227,16 @@
           only five shades. An 8 × 8 tile can make 65.
         </p>
         <p class="hint">
-          From here on, the <em>Left method</em> and <em>Right method</em> menus
-          hold every method you've met so far, so you can put any two side by
-          side.
-        </p>
-        <p class="hint">
           Now try <em>Halftone dots</em>. It does the opposite: neighbours turn
           white one after another, so they join into one growing blob. It looks
           coarser, but ink spreads and tiny specks print badly, so newspapers
           use blobs. <a href="https://greeky.org/colour-dots/">Colour Dots</a>
           is all about these.
+        </p>
+        <p class="hint">
+          From here on, the <em>Left method</em> and <em>Right method</em> menus
+          hold every method you've met so far, so you can put any two side by
+          side.
         </p>
       </div>
     </section>
@@ -264,7 +290,7 @@
           noise has only fine, fast-changing detail, with no big blotches.
         </p>
         <p class="hint">
-          Turn on <em>Squint</em> above the picture. The random square turns
+          Turn on <em>Squint</em> under the two squares. The random square turns
           cloudy while the blue one goes nearly flat.
         </p>
         <p class="hint">
@@ -373,8 +399,8 @@
           Store each sample with only a few <abbr title="Binary digits, each a 0 or a 1. Six of them can count 64 steps">bits</abbr> and it has to snap to the nearest step.
         </p>
         <p>
-          This tone fades away to nothing, or should do. With
-          <em>Plain rounding</em> it turns harsh and buzzy, then
+          Press <em>Play Sound</em>. The tone should fade gently away to nothing.
+          With <em>Plain rounding</em> it turns harsh and buzzy, then
           <strong>stops dead</strong>: once the wave is smaller than half a
           step, everything rounds to zero. It's the grey that turned black in
           section 1.
@@ -386,7 +412,7 @@
         </p>
         <p class="hint">
           The lower chart shows why. Plain rounding adds a row of spikes: new
-          notes that were never played, and that follow the tune around. Noise
+          notes that were never played, and that change as the tone fades. Noise
           swaps them for a flat, even hiss, which ears soon ignore.
         </p>
         <p class="hint">
@@ -448,8 +474,8 @@
         <p>
           Now raise <em>Noise</em> to 1°, as if the reading jittered a little.
           Some readings come out as 21. About three in ten do, and the average
-          creeps to <strong>20.3</strong>. A worse thermometer, asked often
-          enough, beats a steadier one.
+          creeps to <strong>20.3</strong>. A jittery thermometer, asked often
+          enough, beats a steady one.
         </p>
         <p class="hint">
           Electronics does this all the time. It's called

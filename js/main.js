@@ -126,7 +126,26 @@ let playground;
 function showPlayground() {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.getElementById("playground-heading").focus({ preventScroll: true });
-  document.getElementById("playground").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  const target = document.getElementById("playground");
+  target.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  // Sections passed on the way can still change height a little as they draw.
+  // Once the glide stops, finish the job, unless the reader has taken over.
+  let before = null, over = false;
+  const stop = () => (over = true);
+  const taps = ["wheel", "touchstart", "pointerdown", "keydown"];
+  taps.forEach(e => addEventListener(e, stop, { once: true, passive: true }));
+  const settle = () => {
+    const top = Math.round(target.getBoundingClientRect().top);
+    if (over || (top === before && Math.abs(top) <= 2)) {
+      taps.forEach(e => removeEventListener(e, stop));
+      return;
+    }
+    if (top === before) target.scrollIntoView({ behavior: "auto", block: "start" });
+    before = top;
+    setTimeout(settle, 150);
+  };
+  setTimeout(settle, 150);
+  setTimeout(stop, 5000);
 }
 
 function openInPlayground(state) {

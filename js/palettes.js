@@ -24,7 +24,7 @@ export const PALETTES = {
  * dark shades get their fair share). The same picture always gives the same list.
  */
 export function pickColours([r, g, b], count) {
-  const next = random(5), n = Math.min(3000, r.length);
+  const next = random(5), n = Math.min(1500, r.length);
   const sample = Array.from({ length: n }, () => {
     const i = Math.floor(next() * r.length);
     return [lightToSrgb(r[i]), lightToSrgb(g[i]), lightToSrgb(b[i])];

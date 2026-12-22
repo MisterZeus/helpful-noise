@@ -363,3 +363,18 @@ h2:focus-visible { outline: none; }  /* focused by script, only to move the read
 .digits div:last-child output { color: var(--link); }
 .digits span { font-size: 0.85rem; color: var(--muted); text-align: center; }
 .next a { color: var(--link); }
+/* Touch and pointer targets of at least 24 px. */
+.control input[type="range"] { height: 1.75rem; }
+.control input[type="checkbox"] { width: 1.5rem; height: 1.5rem; }
+/* Room for the title on a phone held sideways. */
+.hero { min-height: max(60vh, 19rem); }
+/* High contrast modes repaint backgrounds, but here the shade is the content. */
+@media (forced-colors: active) {
+  .lamps, .lamp, .ticks i, .steps div, .palette i, .swatch, .original { forced-color-adjust: none; }
+  .versions button[aria-pressed="true"], .tabs button[aria-selected="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+}
+.no-js { padding: 1rem; border: 1px solid var(--control-border); border-radius: var(--radius); }
+/* Hold the space of values that are filled in when a section draws, so nothing
+   below them moves. */
+dd:empty::before, .digits output:empty::before { content: "\2013"; }
+dt:empty::before, figcaption span:empty::before { content: "\00a0"; }
