@@ -47,3 +47,59 @@ export function roundWithNoise(grey, amount, noise, cols, rows, out) {
   }
   return white / (cols * rows);
 }
+
+/** An sRGB number (0–255) to an amount of light (0–1). */
+export const SRGB_TO_LIGHT = Float32Array.from({ length: 256 }, (_, i) => {
+  const s = i / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+});
+
+/** `count` shades from black to white, evenly spaced to the eye, as sRGB numbers. */
+export const shades = count =>
+  Uint8Array.from({ length: count }, (_, i) => Math.round((255 * i) / (count - 1)));
+
+/**
+ * Round a picture to a few shades, after adding noise.
+ * light: amount of light per dot, cols × rows. palette: shades() of sRGB numbers.
+ * amount 0 is plain rounding; 1 is noise as wide as the gap between the two
+ * shades either side, which keeps the average light right.
+ * Returns the sRGB number of each dot.
+ */
+export function roundPicture(light, cols, rows, palette, amount, noise) {
+  const out = new Uint8Array(cols * rows);
+  const levels = Array.from(palette, s => SRGB_TO_LIGHT[s]);
+  const top = levels.length - 2;
+  for (let y = 0, i = 0; y < rows; y++) {
+    const row = (y % NOISE_SIZE) * NOISE_SIZE;
+    for (let x = 0; x < cols; x++, i++) {
+      const v = light[i];
+      let k = 0;
+      while (k < top && v >= levels[k + 1]) k++;
+      const between = (v - levels[k]) / (levels[k + 1] - levels[k]);
+      const n = noise[row + (x % NOISE_SIZE)] - 0.5;
+      out[i] = palette[between + amount * n >= 0.5 ? k + 1 : k];
+    }
+  }
+  return out;
+}
+
+/**
+ * How wrong a rounded picture looks from afar: the average difference in light
+ * between it and the original, comparing blocks of 12 × 12 dots.
+ */
+export function mistakeFromAfar(light, rounded, cols, rows, block = 12) {
+  let total = 0, blocks = 0;
+  for (let by = 0; by < rows; by += block) {
+    for (let bx = 0; bx < cols; bx += block) {
+      const y1 = Math.min(rows, by + block), x1 = Math.min(cols, bx + block);
+      let d = 0;
+      for (let y = by; y < y1; y++) {
+        for (let x = bx, i = y * cols + bx; x < x1; x++, i++) d += SRGB_TO_LIGHT[rounded[i]] - light[i];
+      }
+      const n = (y1 - by) * (x1 - bx);
+      total += Math.abs(d);
+      blocks += n;
+    }
+  }
+  return total / blocks;
+}
