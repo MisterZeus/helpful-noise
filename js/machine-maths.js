@@ -1,4 +1,4 @@
-// The simulations behind sections 13 to 15. Each works out a whole run at once,
+// The simulations behind sections 14 to 16. Each works out a whole run at once,
 // so moving a slider redraws the full chart straight away, and Play replays it.
 
 import { random } from "./dither.js";
@@ -6,7 +6,7 @@ import { random } from "./dither.js";
 export const SECONDS = 20;
 export const FRAMES = 1200;  // points kept per run, for drawing
 
-// --- section 13: a thermometer that only knows whole degrees -------------------
+// --- section 14: a thermometer that only knows whole degrees -------------------
 
 export const READINGS = 200;
 
@@ -30,7 +30,7 @@ export function readThermometer({ temperature, noise, warming }) {
   return { truth, reading, average };
 }
 
-// --- section 14: a ring laser gyroscope ----------------------------------------
+// --- section 15: a ring laser gyroscope ----------------------------------------
 
 export const LOCK = 1;            // degrees per second: slower turns than this read as none
 export const SHAKES = 3;          // shakes per second here. Real ones manage about 400
@@ -66,7 +66,7 @@ export function runGyro({ turn, shake }) {
   return { real, measured, wobble };
 }
 
-// --- section 15: a dial that sticks --------------------------------------------
+// --- section 16: a dial that sticks --------------------------------------------
 
 const GRIP = 6;        // how far behind the dial falls before it breaks free, in degrees
 const DRAG = 2.5;      // how hard it drags once it's moving, in the same terms

@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="style.css">
   <!-- Every module main.js leads to, so they download together. Add new ones here. -->
   <link rel="modulepreload" href="js/abbr-tips.js">
+  <link rel="modulepreload" href="js/blind-test.js">
   <link rel="modulepreload" href="js/blue-noise.js">
   <link rel="modulepreload" href="js/controls.js">
   <link rel="modulepreload" href="js/demo.js">
@@ -83,6 +84,7 @@
           <li><a href="#jpeg">When dither hurts</a></li>
           <li><a href="#hear">Hear the rounding</a></li>
           <li><a href="#shaping">Shaped noise</a></li>
+          <li><a href="#blind">Can you really tell?</a></li>
           <li><a href="#thermometer">A coarse thermometer</a></li>
           <li><a href="#gyroscope">A laser gyroscope</a></li>
           <li><a href="#gears">Sticky gears</a></li>
@@ -433,6 +435,12 @@
           swaps them for a flat, even hiss, which ears soon ignore.
         </p>
         <p class="hint">
+          The upper chart draws steps to show the numbers stored. You never
+          hear the steps themselves: your device joins the samples into one
+          smooth wave. Every pitch below half the sample rate comes back as it
+          was, apart from the rounding.
+        </p>
+        <p class="hint">
           Look at the <em>Measured</em> mistake: it's often <em>bigger</em>
           with noise. As with the photos, what matters is the kind of mistake,
           not only its size.
@@ -485,9 +493,45 @@
       </div>
     </section>
 
+    <section class="demo" id="blind" data-section="blind">
+      <div class="text">
+        <h2>13. Can you really tell?</h2>
+        <p>
+          It's easy to hear a difference when you know which sound is which.
+          This is a <strong><abbr title="Often called an ABX test. You aren't told which sound is which, so you can only go by what you hear">blind test</abbr></strong>, so you don't. A is the original and B is rounded. X
+          is one of them, picked at random each time.
+        </p>
+        <p>
+          Play all three, as often as you like, then say which one X is. A
+          level is eight goes, and you pass with seven right. Someone just
+          guessing would pass about one level in 28. It starts at 4 bits, and
+          each pass adds two more. Where do you get stuck?
+        </p>
+        <p class="hint">
+          The quiet moments are the hardest to hide noise in, so try the end of
+          the tune. If you turn the volume up for them, turn it down again
+          before the loud part.
+        </p>
+        <p class="hint">
+          People tend to prefer the louder of two sounds, even when they don't
+          notice it's louder. <em>Match loudness</em> turns the louder one
+          down. Switch it off at 4 bits, and volume alone can give X away.
+        </p>
+        <p class="hint">
+          Failing doesn't prove there's nothing to hear, and trying a level
+          again and again gives luck more chances. In a study published in
+          2007, listeners compared high-rate discs with the same music at CD
+          quality 554 times. They were right 49.8% of the time, no better
+          than guessing. Monty of Xiph.Org describes it in
+          <a href="https://people.xiph.org/~xiphmont/demo/neil-young.html">an
+          article about very high sample rates</a>, which inspired this section.
+        </p>
+      </div>
+    </section>
+
     <section class="demo" id="thermometer" data-section="thermometer">
       <div class="text">
-        <h2>13. A coarse thermometer</h2>
+        <h2>14. A coarse thermometer</h2>
         <p>
           Pictures and sound aren't special. Anything that rounds can be helped
           by noise. Here's a thermometer that only knows whole degrees, in a
@@ -516,7 +560,7 @@
 
     <section class="demo" id="gyroscope" data-section="gyroscope">
       <div class="text">
-        <h2>14. A laser gyroscope</h2>
+        <h2>15. A laser gyroscope</h2>
         <p>
           Airliners measure how they turn with two laser beams racing opposite
           ways round a loop of mirrors. Turn the loop and one beam has slightly
@@ -554,7 +598,7 @@
 
     <section class="demo" id="gears" data-section="gears">
       <div class="text">
-        <h2>15. Sticky gears</h2>
+        <h2>16. Sticky gears</h2>
         <p>
           This gear turns steadily, but the dial it drives is stiff. It sticks,
           falls behind, then breaks free and jumps. That's
