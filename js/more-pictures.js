@@ -6,7 +6,7 @@ import { Demo, fit, paint, paintPixels, percent, points } from "./demo.js";
 import { greyCss, KERNELS, lightToSrgb, plainNoise, shades, SRGB_TO_LIGHT } from "./dither.js";
 import { applyMethod, METHODS } from "./methods.js";
 import {
-  colourMistake, diffuseColours, PALETTES, patternColours, pick, roundColours,
+  colourMistake, diffuseColours, MIXINGS, PALETTES, patternColours, pick, roundColours,
 } from "./palettes.js";
 import { TILES } from "./patterns.js";
 import { PictureSection } from "./picture-sections.js";
@@ -30,8 +30,10 @@ export class PaletteSection extends PictureSection {
   }
 
   controlList() {
+    const [picture, left, right, divider] = this.basicControls();
+    const mixing = (key, label) => ({ kind: "select", key, label, options: Object.entries(MIXINGS) });
     return [
-      ...this.basicControls(),
+      picture, left, mixing("leftMix", "Left mixing"), right, mixing("rightMix", "Right mixing"), divider,
       { kind: "select", key: "palette", label: "Colours", options: Object.entries(PALETTES).map(([k, p]) => [k, p.label]) },
       { kind: "range", key: "count", label: "How many", min: 2, max: 32, format: v => `${v}` },
       SIZE(1, 8), SQUINT,
@@ -46,7 +48,7 @@ export class PaletteSection extends PictureSection {
     return { cols, rows, planes, mean };
   }
 
-  settings() { return [this.state.palette, PALETTES[this.state.palette]?.colours ? 0 : this.state.count]; }
+  settings(side) { return [this.state[`${side}Mix`], this.state.palette, PALETTES[this.state.palette]?.colours ? 0 : this.state.count]; }
 
   /** The colours in use. Picking them takes a moment, so keep the answer. */
   colours(d) {
@@ -58,12 +60,12 @@ export class PaletteSection extends PictureSection {
     return (d.picked[key] ??= pick(palette, inColour(this.picture), count));
   }
 
-  apply(name, d) {
+  apply(name, d, side) {
     if (name === "original") return null;
     const colours = this.colours(d), { noise = 1 } = this.state;
     const index = name === "plain" ? roundColours(d.planes, colours)
       : KERNELS[name] ? diffuseColours(d.planes, d.cols, d.rows, colours, KERNELS[name], noise)
-        : patternColours(d.planes, d.cols, colours, TILES[name] ?? plainNoise(), noise);
+        : patternColours(d.planes, d.cols, colours, TILES[name] ?? plainNoise(), noise, this.state[`${side}Mix`]);
     return { index, colours, pixels: colours.map(pack) };
   }
 
@@ -84,7 +86,21 @@ export class PaletteSection extends PictureSection {
     this.showColours(this.colours(d));
   }
 
+  mixes(side) {
+    const name = this.state[side];
+    return this.state.palette in PALETTES && name !== "original" && name !== "plain" && !(name in KERNELS);
+  }
+
+  /** Say which mixing is in use, unless it's the usual one on both sides. */
+  nameFor(side, name) {
+    const usual = ["left", "right"].every(s => !this.mixes(s) || this.state[`${s}Mix`] === "careful");
+    const mixing = usual || !this.mixes(side) ? "" : `, ${MIXINGS[this.state[`${side}Mix`]].toLowerCase()}`;
+    return super.nameFor(side, name) + mixing;
+  }
+
   showColours(colours) {
+    // Mixing only matters to the methods that use a pattern or noise, in colour.
+    for (const side of ["left", "right"]) this.controlFor[`${side}Mix`].input.disabled = !this.mixes(side);
     this.controlFor.count.input.disabled = !!PALETTES[this.state.palette]?.colours;
     this.swatches.setAttribute("aria-label", `The ${colours.length} colours used`);
     this.swatches.replaceChildren(...colours.map(c => {

@@ -3,7 +3,7 @@
 //   #playground?p=fox&l=plain&r=blue&c=grey&n=2&a=1&s=1.5&d=0.5&q=0
 //
 // p picture, l and r left and right method, c colours, n how many of them,
-// a strength of the dither (0–1), s dot size, d divider (0–1), q squint (0|1).
+// x and y left and right mixing (left out when careful), a strength of the dither (0–1), s dot size, d divider (0–1), q squint (0|1).
 // A sound has its own kind of link:
 //
 //   #playground?m=sound&f=tune&v=shaped&b=8&a=1&h=1&t=0.3
@@ -17,7 +17,7 @@
 // clamps anything out of range instead of trusting it.
 
 import { METHODS } from "./methods.js";
-import { PALETTES } from "./palettes.js";
+import { MIXINGS, PALETTES } from "./palettes.js";
 import { PICTURES } from "./pictures.js";
 import { SOUNDS, VERSIONS } from "./sound.js";
 
@@ -43,6 +43,8 @@ export function encode(state) {
   p.set("l", state.left);
   p.set("r", state.right);
   p.set("c", state.palette);
+  if (state.leftMix !== "careful") p.set("x", state.leftMix);
+  if (state.rightMix !== "careful") p.set("y", state.rightMix);
   writeNumbers(p, NUMBERS, state);
   p.set("q", state.blur ? "1" : "0");
   return p.toString();
@@ -54,6 +56,8 @@ export function decode(query) {
   if (has(PICTURES, p.get("p"))) out.picture = p.get("p");
   if (has(METHODS, p.get("l"))) out.left = p.get("l");
   if (has(METHODS, p.get("r"))) out.right = p.get("r");
+  if (has(MIXINGS, p.get("x"))) out.leftMix = p.get("x");
+  if (has(MIXINGS, p.get("y"))) out.rightMix = p.get("y");
   if (p.get("c") === "grey" || has(PALETTES, p.get("c"))) out.palette = p.get("c");
   readNumbers(p, NUMBERS, out);
   if (p.has("q")) out.blur = p.get("q") === "1";

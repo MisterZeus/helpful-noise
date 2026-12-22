@@ -378,3 +378,6 @@ h2:focus-visible { outline: none; }  /* focused by script, only to move the read
    below them moves. */
 dd:empty::before, .digits output:empty::before { content: "\2013"; }
 dt:empty::before, figcaption span:empty::before { content: "\00a0"; }
+.compare figcaption { gap: 1rem; }
+.compare figcaption span:last-child { text-align: right; }
+.compare figcaption span:first-child { text-align: left; }
