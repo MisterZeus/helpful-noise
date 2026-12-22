@@ -1,0 +1,14 @@
+# Helpful Noise
+
+> An interactive, scrollable page that teaches dithering: why adding a little noise before rounding keeps detail that rounding alone would destroy. Free, and runs in the browser with no sign-up.
+
+Each section has a live demo with sliders. It starts with one grey rounded to black or white, then covers noise, gradients and banding, photos, ordered patterns (Bayer grids and halftone dots), error diffusion (Floyd-Steinberg and Atkinson), blue noise, small colour palettes, dither over time, and why dithered pictures make poor JPEGs. A playground compares any two methods on any picture, and its setups can be shared as links. Readers can use their own photo, which never leaves their device.
+
+## Links
+
+- [Helpful Noise](https://greeky.org/helpful-noise/): The page itself.
+- [Source code](https://github.com/MisterZeus/helpful-noise): GitHub repository.
+
+## Optional
+
+- [Greeky's other tools](https://greeky.org/llms.txt)

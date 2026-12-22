@@ -77,8 +77,9 @@ const MIX = 16;
  * For each colour, first find 16 palette colours that average to it, by
  * choosing one at a time and making up for the mistakes so far. Sort them dark
  * to light, and let the tile's number choose one. (Thomas Knoll's method.)
+ * An amount below 1 keeps the choice nearer the middle of the 16.
  */
-export function patternColours([r, g, b], cols, palette, tile) {
+export function patternColours([r, g, b], cols, palette, tile, amount = 1) {
   const size = Math.round(Math.sqrt(tile.length));
   const list = light(palette);
   const bright = list.map(c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
@@ -101,13 +102,14 @@ export function patternColours([r, g, b], cols, palette, tile) {
       mixes.set(key, mix);
     }
     const x = i % cols, y = (i - x) / cols;
-    out[i] = mix[Math.min(MIX - 1, Math.floor(tile[(y % size) * size + (x % size)] * MIX))];
+    const t = 0.5 + amount * (tile[(y % size) * size + (x % size)] - 0.5);
+    out[i] = mix[Math.min(MIX - 1, Math.floor(t * MIX))];
   }
   return out;
 }
 
-/** Error diffusion in colour: each of red, green and blue passes its mistake on. */
-export function diffuseColours(planes, cols, rows, palette, kernel = KERNELS.floyd) {
+/** Error diffusion in colour: red, green and blue each pass on `amount` of their mistake. */
+export function diffuseColours(planes, cols, rows, palette, kernel = KERNELS.floyd, amount = 1) {
   const [r, g, b] = planes.map(p => Float32Array.from(p));
   const list = light(palette);
   const out = new Uint8Array(r.length);
@@ -118,7 +120,8 @@ export function diffuseColours(planes, cols, rows, palette, kernel = KERNELS.flo
       const R = cap(r[i]), G = cap(g[i]), B = cap(b[i]);
       const k = nearest(list, R, G, B), c = list[k];
       out[i] = k;
-      for (const [dx, dy, share] of kernel) {
+      for (const [dx, dy, part] of kernel) {
+        const share = part * amount;
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || nx >= cols || ny >= rows) continue;
         const j = ny * cols + nx;

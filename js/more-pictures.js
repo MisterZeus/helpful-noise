@@ -61,10 +61,10 @@ export class PaletteSection extends PictureSection {
 
   apply(name, d) {
     if (name === "original") return null;
-    const colours = this.colours(d);
+    const colours = this.colours(d), { noise = 1 } = this.state;
     const index = name === "plain" ? roundColours(d.planes, colours)
-      : KERNELS[name] ? diffuseColours(d.planes, d.cols, d.rows, colours, KERNELS[name])
-        : patternColours(d.planes, d.cols, colours, TILES[name] ?? (this.randomField ??= noiseField(3)));
+      : KERNELS[name] ? diffuseColours(d.planes, d.cols, d.rows, colours, KERNELS[name], noise)
+        : patternColours(d.planes, d.cols, colours, TILES[name] ?? (this.randomField ??= noiseField(3)), noise);
     return { index, colours, pixels: colours.map(pack) };
   }
 
@@ -82,8 +82,11 @@ export class PaletteSection extends PictureSection {
   finish(d) {
     this.canvas.style.filter = this.state.blur ? this.squint : "none";
     this.canvas.parentElement.style.background = `rgb(${d.mean.map(lightToSrgb).join()})`;
-    this.controls.at(-3).input.disabled = this.state.palette !== "picked";
-    const colours = this.colours(d);
+    this.showColours(this.colours(d));
+  }
+
+  showColours(colours) {
+    this.controlFor.count.input.disabled = this.state.palette in PALETTES && this.state.palette !== "picked";
     this.swatches.setAttribute("aria-label", `The ${colours.length} colours used`);
     this.swatches.replaceChildren(...colours.map(c => {
       const s = document.createElement("i");

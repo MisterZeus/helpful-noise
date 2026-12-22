@@ -7,6 +7,7 @@ import { PictureSection, RampSection } from "./picture-sections.js";
 import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
 import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
+import { forPlayground, PlaygroundSection } from "./playground.js";
 import { initHero } from "./hero.js";
 import { initAbbrTips } from "./abbr-tips.js";
 
@@ -84,13 +85,37 @@ const SECTIONS = {
     methods: upTo("blue"),
     state: { picture: "sea", left: "original", right: "blue", split: 0.5, count: 4, quality: 40, match: false, dot: 1.5 },
   },
+  playground: {
+    type: PlaygroundSection,
+    methods: upTo("blue"),
+    state: { picture: "fox", left: "plain", right: "blue", palette: "grey", count: 2, noise: 1, split: 0.5, dot: 1.5, blur: false },
+  },
 };
+
+let playground;
+
+// Glide to the playground, unless the reader asks for reduced motion. Keyboard
+// focus moves too, so Tab carries on from its controls.
+function showPlayground() {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("playground-heading").focus({ preventScroll: true });
+  document.getElementById("playground").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+}
+
+function openInPlayground(state) {
+  playground.loadState(forPlayground(state));
+  showPlayground();
+}
 
 initHero(document.querySelector(".hero"));
 for (const root of document.querySelectorAll(".demo")) {
   const config = SECTIONS[root.dataset.section];
+  if (root.id === "playground") {
+    playground = new PlaygroundSection(root, config);
+    continue;
+  }
   if (!Array.isArray(config)) {
-    new config.type(root, config);
+    new config.type(root, { ...config, openInPlayground });
     continue;
   }
   const box = document.createElement("div");
@@ -100,7 +125,9 @@ for (const root of document.querySelectorAll(".demo")) {
     const title = document.createElement("h3");
     title.textContent = c.title;
     box.append(title);
-    new c.type(box, c);
+    new c.type(box, { ...c, openInPlayground });
   }
 }
+if (playground.loadFromAddress()) document.getElementById("playground").scrollIntoView();
+window.addEventListener("hashchange", () => { if (playground.loadFromAddress()) showPlayground(); });
 initAbbrTips({ focusable: ".text abbr" });
