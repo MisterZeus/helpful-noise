@@ -5,6 +5,7 @@
 import { GreySection } from "./section.js";
 import { PictureSection, RampSection } from "./picture-sections.js";
 import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
+import { GearsDemo, GyroDemo, ThermometerDemo } from "./machines.js";
 import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
 import { Playground } from "./playground.js";
@@ -100,6 +101,10 @@ const SECTIONS = {
     leastBits: 6,       // with fewer, the moved noise is too big to fit
     state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.7 },
   },
+  // The machines start without their noise, so readers see the trouble first.
+  thermometer: { type: ThermometerDemo, state: { temperature: 20.3, noise: 0, warming: false } },
+  gyroscope: { type: GyroDemo, state: { turn: 0.5, shake: 0 } },
+  gears: { type: GearsDemo, state: { speed: 2, vibration: 0 } },
   playground: {
     picture: {
       methods: upTo("blue"),

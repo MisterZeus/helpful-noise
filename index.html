@@ -57,6 +57,9 @@
           <li><a href="#jpeg">When dither hurts</a></li>
           <li><a href="#hear">Hear the rounding</a></li>
           <li><a href="#shaping">Shaped noise</a></li>
+          <li><a href="#thermometer">A coarse thermometer</a></li>
+          <li><a href="#gyroscope">A laser gyroscope</a></li>
+          <li><a href="#gears">Sticky gears</a></li>
         </ol>
         <p><a href="#playground">Playground</a></p>
       </nav>
@@ -433,6 +436,112 @@
       </div>
     </section>
 
+    <section class="demo" id="thermometer" data-section="thermometer">
+      <div class="text">
+        <h2>13. A coarse thermometer</h2>
+        <p>
+          Pictures and sound aren't special. Anything that rounds can be helped
+          by noise. Here's a thermometer that only knows whole degrees, in a
+          room at 20.3°. It says 20. Ask it 200 times and it says 20 every
+          time, so asking again tells you nothing.
+        </p>
+        <p>
+          Now raise <em>Noise</em> to 1°, as if the reading jittered a little.
+          Some readings come out as 21. About three in ten do, and the average
+          creeps to <strong>20.3</strong>. A worse thermometer, asked often
+          enough, beats a steadier one.
+        </p>
+        <p class="hint">
+          Electronics does this all the time. It's called
+          <strong><abbr title="Taking many more readings than you need, then averaging them">oversampling</abbr></strong>: a cheap sensor plus a little noise can
+          measure finer than its own steps.
+        </p>
+        <p class="hint">
+          Tick <em>Warming room</em>. The average now has to keep up, so it
+          only uses the last 40 readings. It follows the climb, but it's a
+          little late and a little wobbly. That's the price: noise trades time
+          for detail.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" id="gyroscope" data-section="gyroscope">
+      <div class="text">
+        <h2>14. A laser gyroscope</h2>
+        <p>
+          Airliners measure how they turn with two laser beams racing opposite
+          ways round a loop of mirrors. Turn the loop and one beam has slightly
+          further to go. Compare the two and you know how fast you turned. It's
+          called a <strong><abbr title="A gyroscope measures turning. This kind has no spinning wheel, only light">ring laser gyroscope</abbr></strong>.
+        </p>
+        <p>
+          But when the turn is very slow, light scattered by the mirrors pulls
+          the beams into step, and they <strong>lock</strong> together. The
+          gyroscope is turning, yet it says it's perfectly still. It's rounding
+          to zero again, this time done by physics.
+        </p>
+        <p>
+          The cure is to <strong>shake the whole thing</strong>. Raise
+          <em>Shake</em> and it's almost always turning too fast to lock, first
+          one way and then the other. The shaking cancels out, and the slow
+          turn is left.
+        </p>
+        <p class="hint">
+          Real ones shake around 400 times a second. This one is slowed to 3,
+          and the shake is drawn bigger than life. It locks below 1° a second,
+          about the same as some real ones do.
+        </p>
+        <p class="hint">
+          With no shake, try a <em>Turn</em> of 1.2. It's fast enough to escape
+          the lock, but the reading still comes out far too low.
+        </p>
+        <p class="hint">
+          If every shake were identical, tiny errors would pile up. So real
+          gyroscopes vary the shake at random: they add noise to their noise.
+          This one does too.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" id="gears" data-section="gears">
+      <div class="text">
+        <h2>15. Sticky gears</h2>
+        <p>
+          This gear turns steadily, but the dial it drives is stiff. It sticks,
+          falls behind, then breaks free and jumps. That's
+          <strong><abbr title="Friction is stronger when things are still than when they're sliding, so they move in jerks. It's also why doors creak">stick and slip</abbr></strong>, and it's a kind of rounding: only some
+          positions are allowed.
+        </p>
+        <p>
+          Raise <em>Vibration</em>. The dial never sits still long enough to
+          stick, so it turns smoothly and points where it should. Tapping an
+          old barometer before you read it does the same job.
+        </p>
+        <p>
+          <strong>A WW2 story.</strong> Bombers in the Second World War carried
+          mechanical computers, boxes packed with gears, to work out where to
+          drop their bombs. The story goes that they were more accurate in the
+          air than on the ground, because the shaking aircraft kept the sticky
+          parts moving. So engineers built in little motors to shake them all
+          the time, and called it <em>dither</em>, from an old word for
+          trembling.
+        </p>
+        <p class="hint">
+          It's a lovely story, told in Ken Pohlmann's book <cite>Principles of
+          Digital Audio</cite> and repeated ever since. We haven't found a
+          wartime record of it, so enjoy it as a story. The word itself does
+          turn up in books about computing machines and powered guns soon after
+          the war.
+        </p>
+        <p class="hint">
+          Try 30% first. The jumps have gone, but the dial still trails
+          behind. The vibration has to be strong enough to beat the
+          stickiness, just as the noise in section 2 had to be wide enough to
+          be fair to every grey.
+        </p>
+      </div>
+    </section>
+
     <section class="demo" id="playground" data-section="playground">
       <div class="text">
         <h2 id="playground-heading" tabindex="-1">Playground</h2>
@@ -459,7 +568,7 @@
       </div>
     </section>
 
-    <p class="next">Coming next: thermometers, laser gyroscopes and sticky gears.</p>
+    <p class="next">That's the whole tour: greys, photos, sound and machines, all helped by a little noise. If you enjoyed it, try <a href="https://greeky.org/colour-dots/">Colour Dots</a> next.</p>
   </main>
 
   <footer class="site-footer">
