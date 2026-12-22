@@ -144,6 +144,12 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Colour.** Error diffusion runs on red, green and blue light. Tiles use Thomas
   Knoll's method: 16 palette colours that average to the one wanted, sorted dark
   to light, with the tile choosing between them.
+- **Picking a palette.** Plain rounding gets k-means on sRGB numbers. Dithering
+  gets colours fitted to the mixes the dither will make (`fitToDither`), in
+  linear light and judged in Oklab, with a small penalty for speckle inspired by
+  [Joel Yliluoma's article](https://bisqwit.iki.fi/story/howto/dither/jy/).
+  Averaged over the three photos at 8 colours, it cut the error from afar by
+  about 60%, and made plain rounding about 40% worse, so the page offers both.
 - **Drawing starts late.** A section draws once it is within 1000 px of the
   screen, so ten sections don't all work at page load.
 - **JPEG demo.** Use the browser's own encoder. File sizes vary a little
