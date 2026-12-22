@@ -9,7 +9,7 @@ decisions there. [README.md](README.md) has the code map.
 - Work in amounts of light (0-1, linear), not sRGB numbers, so the average of the dots matches the original.
 - Dots are whole screen pixels. Never let the browser resample a canvas.
 - The page has a strict Content-Security-Policy: no inline styles or scripts in HTML. Set styles from JS.
-- Anything that moves needs a way to stop it and stays still under `prefers-reduced-motion`. No large area may flash more than three times a second.
+- Anything that moves needs a way to stop it and stays still under `prefers-reduced-motion`. No large area may flash more than three times a second. A demo that flickers sets `get flashes()` to true, which shows the yellow warning beside its Play button.
 - Readers' photos and sounds stay on their device.
 - British spelling, plain language, short sentences. Explain terms with `<abbr title>`.
 - Check at 320, 390, 768 and 1200 px: no console errors, no sideways scrolling.
