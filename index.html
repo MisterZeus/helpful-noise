@@ -91,7 +91,68 @@
       </div>
     </section>
 
-    <p class="next">Next: a gradient, where rounding leaves stripes.</p>
+    <section class="demo" data-section="gradient">
+      <div class="text">
+        <h2>3. A gradient</h2>
+        <p>
+          Now every grey at once, fading from black to white, with a few more
+          shades to choose from. Rounding sends each grey to its nearest shade,
+          and the smooth fade breaks into stripes. This is <strong><abbr title="Visible steps where a picture should fade smoothly">banding</abbr></strong>, and
+          you may have seen it in the skies of games and streamed films.
+        </p>
+        <p>
+          Add noise first, and each edge dissolves. Halfway between two shades,
+          half the dots go each way. A little closer to one of them, a few more
+          dots choose it.
+        </p>
+        <p class="hint">
+          Turn <em>Noise</em> down and watch the stripes come back, or press
+          <em>Animate!</em> to see them melt and return. The noise only needs to
+          be as wide as the gap between two shades, so the more
+          <em>Shades</em> you have, the fainter it gets.
+        </p>
+        <p class="hint">
+          At 16 shades the noise is already hard to see. Ordinary screens have
+          256, so the noise needed to hide their stripes is almost invisible.
+        </p>
+      </div>
+    </section>
+
+    <section class="demo" data-section="picture">
+      <div class="text">
+        <h2>4. A picture</h2>
+        <p>
+          The same trick on a photo, back to black and white only. Drag across
+          the picture to move the divider. On the left, plain rounding keeps
+          the strongest shapes and throws away everything between them. On the
+          right, noise brings back the soft shading.
+        </p>
+        <p>
+          Nothing on the right is grey. Every dot is black or white, and your
+          eye does the rest.
+        </p>
+        <p class="hint">
+          Set <em>Dot size</em> to its smallest and hold the screen further
+          away: the picture gets close to a real photo. With big dots there are
+          fewer to average, so fine detail drowns in speckle.
+        </p>
+        <p class="hint">
+          Photos are brightened first, the original included. Most give off far
+          less than half the light of white, so in pure black and white they
+          would come out mostly black.
+        </p>
+        <p class="hint">
+          Try the sea with 4 or 5 <em>Shades</em> to see banding in a real sky,
+          or use a photo of your own.
+        </p>
+        <p class="hint">
+          It works, but it's grainy. Random noise makes clumps and gaps by
+          chance. The next sections look for tidier ways to choose the dots.
+        </p>
+      </div>
+    </section>
+
+    <p class="next">Next: ordered patterns, which swap the randomness for a repeating grid.</p>
   </main>
 
   <footer class="site-footer">

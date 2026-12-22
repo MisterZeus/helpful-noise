@@ -5,7 +5,7 @@ before rounding keeps detail that rounding alone would destroy. It starts with
 one grey value, builds up through images and sound, and ends with machines
 that work better when shaken.
 
-> Status: milestone 1 drafted (page shell, header, sections 1–2). Not published yet.
+> Status: milestones 1–2 built (page shell, header, sections 1–4). Next: milestone 3.
 
 Planned address: <https://greeky.org/helpful-noise/>
 (repo `MisterZeus/helpful-noise`). Sibling to
@@ -42,6 +42,8 @@ and conventions it follows.
 | Release | In stages, publishing each one |
 | Depth | Same as Colour Dots |
 | Header | The title emerges from noise, once, with a Replay button |
+| Licence | Mozilla Public License 2.0 |
+| Photos in section 4 | Black and white; colour waits for section 8 |
 | Accent colour | Teal (Colour Dots is red) |
 | Pictures | Scenes drawn in code, public-domain photos from Wikipedia (nothing obscene or scary), the reader's own photo |
 | Sounds | Generated tones, generated music, the reader's own file or microphone |
@@ -124,6 +126,8 @@ waveform and frequency displays, and the stage 3 simulations.
 
 - **Correct brightness.** Dither in linear light, as Colour Dots mixes it.
   Otherwise dithered pictures look too bright from a distance.
+- **Dark photos.** Every photo is stretched to full contrast and lifted to about
+  38% average light before rounding (the original in the comparison too).
 - **Sharp pixels.** Draw at whole-number pixel scales. Any browser resizing
   blurs the pattern and ruins the demo.
 - **Speed.** Error diffusion can't run in parallel. Keep pictures small
@@ -175,8 +179,8 @@ waveform and frequency displays, and the stage 3 simulations.
 ## 9. Photos
 
 All on Wikimedia Commons, Wikipedia's photo library, and marked public domain
-there. Shortlisted from their file pages; still to be downloaded and looked at.
-Credit each one on the page, though it isn't required.
+there. Cropped to 4:3 and saved at 960 × 720 in `photos/` (the sea is also
+straightened). Each is credited under the picture, though it isn't required.
 
 | Use | File | Credit |
 |---|---|---|
