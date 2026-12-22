@@ -182,7 +182,7 @@ waveform and frequency displays, and the stage 3 simulations.
 | 5 | Image playground, header, polish. **Announce stage 1** | 16 |
 | 6 | Sound. **Publish stage 2** | 11–12, 16 |
 | 7 | Other uses. **Publish stage 3** | 13–15 |
-| 8 | Add to greeky.org, preview image, final copy edit | all |
+| 8 | Final copy edit (greeky.org entry and preview image: done 2026-12-22) | all |
 
 ## 8. Still to settle
 
