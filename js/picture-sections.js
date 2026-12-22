@@ -3,8 +3,8 @@
 //
 // State: count (number of shades), noise (0–1; 1 is as wide as the gap between
 // neighbouring shades), dot (CSS pixels per dot), blur (Squint). Pictures add
-// picture, against and method (names from methods.js: left and right of the
-// divider) and split (where the divider is, 0–1).
+// picture, left and right (names from methods.js, for each side of the divider)
+// and split (where the divider is, 0–1).
 
 import { Demo, fit, paint, percent, points } from "./demo.js";
 import { PX } from "./controls.js";
@@ -121,13 +121,15 @@ export class PictureSection extends Demo {
     return [...this.basicControls(), COUNT, ...(noise ? [NOISE] : []), DOT, BLUR];
   }
 
+  methodMenu() { return menu(this.config.methods); }
+
   basicControls() {
-    const { against, methods = [] } = this.config;
+    const options = this.methodMenu();
     return [
       { kind: "select", key: "picture", label: "Picture", options: Object.entries(PICTURES).map(([k, p]) => [k, p.label]) },
-      { kind: "select", key: "against", label: "Compare with", options: menu(against) },
+      { kind: "select", key: "left", label: "Left method", options },
+      { kind: "select", key: "right", label: "Right method", options },
       { kind: "range", key: "split", label: "Divider", min: 0, max: 1, step: 0.01, format: percent },
-      ...(methods.length ? [{ kind: "select", key: "method", label: this.config.methodLabel, options: menu(methods) }] : []),
     ];
   }
 
@@ -245,9 +247,9 @@ export class PictureSection extends Demo {
 
   /** Place the divider and name what's on each side of it. */
   label() {
-    const { split, against, method } = this.state;
+    const { split, left, right } = this.state;
     this.$(".divider").style.left = `${split * 100}%`;
-    for (const [side, name] of [["left", against], ["right", method]]) {
+    for (const [side, name] of [["left", left], ["right", right]]) {
       this.stage.querySelectorAll(`[data-name=${side}]`).forEach(e => (e.textContent = this.names()[name]));
     }
   }
@@ -264,7 +266,7 @@ export class PictureSection extends Demo {
   }
 
   draw() {
-    const { dot, split, against, method } = this.state;
+    const { dot, split, left, right } = this.state;
     this.label();
     const size = fit(this.canvas, dot);
     if (!this.picture) return;
@@ -272,7 +274,7 @@ export class PictureSection extends Demo {
 
     // Moving the divider changes neither side, so only redo a side when its
     // picture, dots, method or settings change.
-    for (const [side, name] of [["left", against], ["right", method]]) {
+    for (const [side, name] of [["left", left], ["right", right]]) {
       const key = [name, ...this.settings()].join();
       if (d[side]?.key === key) continue;
       const shown = this.apply(name, d);

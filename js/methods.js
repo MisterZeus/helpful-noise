@@ -1,4 +1,5 @@
-// Every way of turning a picture into a few shades, by name.
+// Every way of turning a picture into a few shades, by name, in the order the
+// page introduces them.
 
 import { diffuse, KERNELS, lightToSrgb, noiseField, roundPicture, shades } from "./dither.js";
 import { TILES } from "./patterns.js";
@@ -15,6 +16,12 @@ export const METHODS = {
   atkinson: "Atkinson",
   blue: "Blue noise",
 };
+
+/** Every method the reader has met by the time `last` is introduced. */
+export function upTo(last) {
+  const names = Object.keys(METHODS);
+  return names.slice(0, names.indexOf(last) + 1);
+}
 
 /** [value, label] pairs for a menu. */
 export const menu = names => names.map(n => [n, METHODS[n]]);
