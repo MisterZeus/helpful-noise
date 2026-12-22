@@ -8,6 +8,7 @@ import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictu
 import { upTo } from "./methods.js";
 import { NoisePair, PatternDemo, StepDemo } from "./pattern-sections.js";
 import { forPlayground, PlaygroundSection } from "./playground.js";
+import { restoreOwnPhoto } from "./pictures.js";
 import { initHero } from "./hero.js";
 import { initAbbrTips } from "./abbr-tips.js";
 
@@ -128,6 +129,7 @@ for (const root of document.querySelectorAll(".demo")) {
     new c.type(box, { ...c, openInPlayground });
   }
 }
+restoreOwnPhoto();
 if (playground.loadFromAddress()) document.getElementById("playground").scrollIntoView();
 window.addEventListener("hashchange", () => { if (playground.loadFromAddress()) showPlayground(); });
 initAbbrTips({ focusable: ".text abbr" });
