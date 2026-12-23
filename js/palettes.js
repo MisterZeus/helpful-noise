@@ -67,8 +67,8 @@ function pickAverages(sample, count) {
 
 // How much a mix's speckle matters next to its average being right. Joel
 // Yliluoma's dithering article adds a penalty like this when choosing pairs of
-// colours to mix. This size gave the least error on the page's photos, both
-// close up and from afar.
+// colours to mix. This size gave a good balance on the page's photos: less makes
+// colours a little truer from afar, but rougher close up.
 const SPECKLE = 0.03;
 
 /**
@@ -100,7 +100,7 @@ function fitToDither(sample, start) {
     let error = 0;
     sample.forEach((want, i) => {
       share.fill(0);
-      for (const k of mixFor(want, list, TRIAL)) share[k] += 1 / TRIAL;
+      for (const k of mixFor(want, list, MIX)) share[k] += 1 / MIX;
       const seen = toEye(want);
       mixed.fill(0);
       for (let a = 0; a < n; a++) {
@@ -170,7 +170,6 @@ export function roundColours([r, g, b], palette) {
 // How many parts a mix is made of. One part in 16 is a big step for a dark colour,
 // in amounts of light. 64 is fine enough, and four times the work.
 const MIX = 64;
-const TRIAL = 16;  // enough for judging a palette
 
 /** The ways to turn a tile's number into a colour, for the pattern methods. */
 export const MIXINGS = { careful: "Careful mix", pair: "Best pair", nudge: "Simple nudge" };

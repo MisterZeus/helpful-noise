@@ -159,6 +159,10 @@ waveform and frequency displays, and the stage 3 simulations.
   [Joel Yliluoma's article](https://bisqwit.iki.fi/story/howto/dither/jy/).
   Averaged over the three photos at 8 colours, it cut the error from afar by
   about 60%, and made plain rounding about 40% worse, so the page offers both.
+  Retuned on 2026-12-23: palettes are now judged with 64-part mixes, as drawn, not
+  16. Over 4, 8, 16 and 32 colours that cut the error from afar by 8% with blue
+  noise and 10% with Floyd-Steinberg, for 5% more speckle. More rounds or more
+  sample colours gained little. The speckle penalty stays at 0.03.
 - **Drawing starts late.** A section draws once it is within 1000 px of the
   screen, so ten sections don't all work at page load.
 - **JPEG demo.** Use the browser's own encoder. File sizes vary a little
