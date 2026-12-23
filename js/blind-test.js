@@ -6,7 +6,7 @@
 // passing it moves on by two bits.
 
 import { percent } from "./demo.js";
-import { SoundSection, BITS } from "./sound-sections.js";
+import { BITS, MATCH, SoundSection } from "./sound-sections.js";
 import { loudness, RATE, SOUNDS, VERSIONS } from "./sound.js";
 
 const GOES = 8, LIMIT = 2, HARDEST = 16;
@@ -44,7 +44,7 @@ export class BlindTest extends SoundSection {
       { kind: "select", key: "sound", label: "Sound", options: Object.entries(SOUNDS).map(([k, s]) => [k, s.label]) },
       { kind: "select", key: "method", label: "B uses", options: this.config.versions.map(v => [v, VERSIONS[v]]) },
       { kind: "range", key: "bits", label: "Bits", min: 4, max: HARDEST, step: 2, format: v => `${v} ${BITS}` },
-      { kind: "toggle", key: "match", label: `<abbr title="Turns the louder one down until both sound about as loud, so volume can't give the answer away">Match loudness</abbr>` },
+      { kind: "toggle", key: "match", label: MATCH },
       { kind: "range", key: "at", label: "Moment", min: 0, max: 1, step: 0.001, format: v => `${(v * this.length() / RATE).toFixed(1)} s` },
       { kind: "range", key: "volume", label: "Volume", min: 0, max: 1, step: 0.01, format: percent },
     ]);
@@ -76,6 +76,8 @@ export class BlindTest extends SoundSection {
   }
 
   current() { return this.pair().heard[this.hearing === "x" ? this.x : this.hearing]; }
+
+  turn() { return 1; }  // pair() has already matched them
 
   hear(name) {
     this.hearing = name;

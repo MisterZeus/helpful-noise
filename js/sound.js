@@ -236,11 +236,20 @@ const weight = f => {
   return (1.2589 * a) ** 2;
 };
 
-/** Roughly how loud a whole sound is, as a power. For matching two sounds. */
-export function loudness(samples) {
-  const stretches = Math.ceil((2 * samples.length) / SIZE);
-  return spectrum(j => samples[j], samples.length, 0, stretches)
-    .reduce((s, v, i) => s + v * weight(hertz(i)), 0);
+const LOOKS = 40;
+/**
+ * Roughly how loud a whole sound is, as a power, from short looks spread evenly
+ * along it. For matching two sounds. soft: as heard through Soften highs.
+ */
+export function loudness(samples, soft = false) {
+  let total = 0;
+  for (let n = 0; n < LOOKS; n++) {
+    const power = spectrum(j => samples[j], samples.length, ((n + 0.5) / LOOKS) * samples.length, 1);
+    for (let i = 1; i < power.length; i++) {
+      total += power[i] * weight(hertz(i)) * (soft ? softened(hertz(i)) : 1);
+    }
+  }
+  return total / LOOKS;
 }
 
 /** Where Soften highs starts to turn pitches down, in Hz. */

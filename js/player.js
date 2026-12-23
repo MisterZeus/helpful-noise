@@ -84,9 +84,9 @@ export class Player {
   /**
    * Start, or swap to other samples at the same moment. `from` is 0–1.
    * Starting fades in gently. Swaps and jumps are quick, and join in with a
-   * fade that's still under way.
+   * fade that's still under way. `turn` scales the sound, to match loudness.
    */
-  play(samples, from, starting = false) {
+  play(samples, from, starting = false, turn = 1) {
     const ctx = ready();
     if (!this.out) this.connect(ctx);
     if (starting) {
@@ -107,7 +107,7 @@ export class Player {
     this.source.loop = true;
     this.gain = ctx.createGain();
     this.gain.gain.setValueAtTime(0, ctx.currentTime);
-    this.gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE);
+    this.gain.gain.linearRampToValueAtTime(turn, ctx.currentTime + FADE);
     this.source.connect(this.gain).connect(this.fade);
     this.source.start(0, at * this.length);
     this.zero = ctx.currentTime - at * this.length;

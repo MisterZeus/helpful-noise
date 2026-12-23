@@ -3,15 +3,16 @@
 //
 // State: sound (a name from SOUNDS, or "own"), method (which version plays),
 // bits, dither (0–1), shaping (0–1), at (the moment shown, 0–1), volume (0–1),
-// soft (whether Soften highs is on).
+// match (whether louder versions are turned down), soft (whether Soften highs is on).
 
 import { Demo, percent } from "./demo.js";
 import { Player, readSound, record, useDeviceRate } from "./player.js";
-import { dB, hertz, mistake, RATE, roundSound, SECONDS, softened, SOUNDS, spectrum, VERSIONS } from "./sound.js";
+import { dB, hertz, loudness, mistake, RATE, roundSound, SECONDS, softened, SOUNDS, spectrum, VERSIONS } from "./sound.js";
 
 const LOW = 60, FLOOR = -100;  // what the pitch chart covers: Hz and dB
 const RECORD_SECONDS = 5;
 
+export const MATCH = `<abbr title="Turns the louder version down until it's about as loud as the original, so you compare the sound and not the volume">Match loudness</abbr>`;
 export const BITS = `<abbr title="Binary digits per sample. Each extra bit doubles the number of steps">bits</abbr>`;
 const decibels = v => (v < -99 ? "none" : `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(0)} dB`);
 
@@ -59,6 +60,7 @@ export class SoundSection extends Demo {
         <dt class="wide"><abbr title="The difference from the original, in decibels. 0 dB is as loud as this sound format goes, and every 10 dB lower sounds about half as loud">Loudness of the mistake</abbr></dt>
         <dt>Measured</dt><dd data-out="plain"></dd>
         <dt><abbr title="Allowing for how well ears hear each pitch, going by the faintest sound people can hear there">As ears hear it</abbr></dt><dd data-out="heard"></dd>
+        <dt>Turned down to match</dt><dd data-out="turned"></dd>
       </dl><div class="actions"></div></div>`;
     this.wave = this.$("[data-chart=wave]");
     this.pitch = this.$("[data-chart=pitch]");
@@ -78,6 +80,7 @@ export class SoundSection extends Demo {
       ...(versions.includes("shaped") ? [{ kind: "range", key: "shaping", label: "Shaping", min: 0, max: 1, step: 0.01, format: percent }] : []),
       { kind: "range", key: "at", label: "Moment", min: 0, max: 1, step: 0.001, format: v => `${(v * this.length() / RATE).toFixed(1)} s` },
       { kind: "range", key: "volume", label: "Volume", min: 0, max: 1, step: 0.01, format: percent },
+      { kind: "toggle", key: "match", label: MATCH },
       { kind: "toggle", key: "soft", label: `<abbr title="A low-pass filter: it turns down pitches above about 10,000 Hz, in every version">Soften highs</abbr>` },
     ]);
     this.buildSound();
@@ -125,6 +128,18 @@ export class SoundSection extends Demo {
   /** What Play Sound plays. */
   current() { return this.version(this.state.method); }
 
+  /** How much Match loudness turns down what's playing: 1 is not at all. */
+  turn() {
+    const { match, soft, method } = this.state;
+    if (!match || method === "original") return 1;
+    const a = this.original(), b = this.version(method);
+    if (this.turned?.a !== a || this.turned.b !== b || this.turned.soft !== soft) {
+      const heard = loudness(b, soft);  // power, so its square root is the height of the wave
+      this.turned = { a, b, soft, by: heard > 0 ? Math.min(1, Math.sqrt(loudness(a, soft) / heard)) : 1 };
+    }
+    return this.turned.by;
+  }
+
   version(name) {
     const { sound, bits, dither, shaping = 1 } = this.state;
     const original = this.original();
@@ -147,8 +162,7 @@ export class SoundSection extends Demo {
     if (key === "soft") {  // the player changes this as it goes, so nothing restarts
       this.player.setSoft(this.state.soft);
       this.measured = null;
-      this.schedule();
-      return;
+      if (!this.state.match) return this.schedule();  // else match again, without the highs
     }
     if (key === "volume") {
       this.player.setVolume(this.state.volume);
@@ -159,7 +173,7 @@ export class SoundSection extends Demo {
       // Rounding again takes a moment, so do it once per frame at most.
       this.swap ??= requestAnimationFrame(() => {
         this.swap = null;
-        if (this.playing) this.player.play(this.current(), this.state.at);
+        if (this.playing) this.player.play(this.current(), this.state.at, false, this.turn());
       });
     }
     this.schedule();
@@ -168,7 +182,7 @@ export class SoundSection extends Demo {
   play() {
     this.player.setVolume(this.state.volume);
     this.player.setSoft(this.state.soft);
-    this.player.play(this.current(), this.state.at, true);
+    this.player.play(this.current(), this.state.at, true, this.turn());
     this.playing = true;
     this.animateButton.textContent = "Stop";
     let last = 0;
@@ -261,6 +275,8 @@ export class SoundSection extends Demo {
     this.drawPitch(original, method === "original" ? null : shown, centre, colours);
     this.$("[data-out=rate]").textContent = `${RATE.toLocaleString("en-GB")} Hz`;
     this.$("[data-out=steps]").textContent = method === "original" ? "all" : (2 ** bits).toLocaleString("en-GB");
+    const turned = -20 * Math.log10(this.turn());
+    this.$("[data-out=turned]").textContent = !this.state.match ? "off" : turned < 0.05 ? "not needed" : `${turned.toFixed(1)} dB`;
     // While playing, twice a second is as fast as anyone can read.
     if (this.playing && method === this.measured && performance.now() - this.measuredAt < 500) return;
     this.measured = method;
