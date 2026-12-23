@@ -2,6 +2,7 @@
 // write its prose in index.html and add an entry here. A section with more
 // than one demo is a list, with a title for each.
 
+import { keepPlace, openedAfresh, watchPlayground } from "./address.js";
 import { GreySection } from "./section.js";
 import { PictureSection, RampSection } from "./picture-sections.js";
 import { JpegSection, LampDemo, PaletteSection, TimeSection } from "./more-pictures.js";
@@ -182,6 +183,8 @@ for (const root of document.querySelectorAll(".demo")) {
   }
 }
 restoreOwnPhoto();
-if (playground.loadFromAddress()) document.getElementById("playground").scrollIntoView();
+if (playground.loadFromAddress() && openedAfresh()) document.getElementById("playground").scrollIntoView();
 window.addEventListener("hashchange", () => { if (playground.loadFromAddress()) showPlayground(); });
+watchPlayground(document.getElementById("playground"));
+keepPlace();
 initAbbrTips({ focusable: ".text abbr" });

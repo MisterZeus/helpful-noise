@@ -145,6 +145,10 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Playground links** (`js/share.js`) hold settings only, and every value read
   from one is checked. The address bar follows along once the reader changes
   something. "Strength" scales the noise, the pattern or the mistake passed on.
+- **The address bar and refreshing** (`js/address.js`, the same file in all three
+  sibling projects). The address holds the playground's settings only while the playground is on
+  screen. A refresh returns to the same section and place; only a link opened afresh jumps to the
+  playground. Browsers can't restore the place themselves, as the demos are built while the page loads.
 - **Colour.** Error diffusion runs on red, green and blue light. Tiles use Thomas
   Knoll's method: 64 palette colours that average to the one wanted, sorted dark
   to light, with the tile choosing between them. With 16, dark colours came out

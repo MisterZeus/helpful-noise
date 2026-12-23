@@ -2,6 +2,7 @@
 // side by side, or any version of a sound, with a link to share the result.
 // Other sections can send their setup here.
 
+import { addressFor, readAddress, setAddress } from "./address.js";
 import { percent } from "./demo.js";
 import { shades } from "./dither.js";
 import { PaletteSection } from "./more-pictures.js";
@@ -10,12 +11,9 @@ import { PictureSection } from "./picture-sections.js";
 import { decode, decodeSound, encode, encodeSound, isSound } from "./share.js";
 import { SoundSection } from "./sound-sections.js";
 
-const PREFIX = "#playground?";
 const grey = PictureSection.prototype;  // how the black-and-white sections work
 
 // --- links ---------------------------------------------------------------------
-
-let hashTimer;  // shared, so a tab left behind can't overwrite the address
 
 /** The Copy link row under a demo. */
 class LinkRow {
@@ -47,12 +45,10 @@ class LinkRow {
   }
 
   update() {
-    const hash = PREFIX + this.getQuery();
-    this.link.value = location.href.split("#")[0] + hash;
+    const query = this.getQuery();
+    this.link.value = location.href.split("#")[0] + addressFor(query);
     this.note.hidden = !this.hasOwn();
-    if (!this.used) return;
-    clearTimeout(hashTimer);
-    hashTimer = setTimeout(() => history.replaceState(null, "", hash), 300);
+    if (this.used) setAddress(query);
   }
 }
 
@@ -208,8 +204,8 @@ export class Playground {
 
   /** Follow a link in the address bar. Returns whether there was one. */
   loadFromAddress() {
-    if (!location.hash.startsWith(PREFIX)) return false;
-    const query = location.hash.slice(PREFIX.length);
+    const query = readAddress();
+    if (query === null) return false;
     const sound = isSound(query);
     this.show(sound ? "sound" : "picture");
     if (sound) this.tabs.sound.demo.loadState(decodeSound(query));
