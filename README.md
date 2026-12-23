@@ -38,6 +38,21 @@ python3 -m http.server
 | `js/hero.js` | The title emerging from noise |
 | `js/controls.js`, `js/drift.js`, `js/abbr-tips.js`, `js/csp-report.js` | Shared with Colour Dots |
 
+## Checks
+
+`tests/check.py` opens the page in Chrome and checks its layout at four widths,
+every method, links, sound, the blind test and the machines. It takes about
+three minutes, and says which checks failed.
+
+```sh
+pip install playwright        # once; it uses the Chrome you already have
+python3 tests/check.py        # all of them
+python3 tests/check.py blind  # only checks with "blind" in their name
+```
+
+It can't judge how anything sounds or looks, and it only tries Chrome. Test on
+a real phone too.
+
 ## Licence
 
 [Mozilla Public License 2.0](LICENSE). The photos in `photos/` are in the

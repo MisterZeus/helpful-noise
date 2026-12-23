@@ -13,4 +13,4 @@ decisions there. [README.md](README.md) has the code map.
 - Readers' photos and sounds stay on their device. A photo is kept in local storage for 24 hours, then removed; sounds aren't kept.
 - British spelling, plain language, short sentences. Explain terms with `<abbr title>`.
 - A new module needs a `modulepreload` line in `index.html`. Make anything slow when it's first needed (`arrive()` or `draw()`), never while the page loads.
-- Check at 320, 390, 768 and 1200 px: no console errors, no sideways scrolling.
+- Run `python3 tests/check.py` before pushing. It checks 320, 390, 768 and 1200 px for console errors and sideways scrolling, and much more. Add a check with each new feature.
