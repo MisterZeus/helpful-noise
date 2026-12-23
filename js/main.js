@@ -99,7 +99,7 @@ const SECTIONS = {
     versions: ["original", "plain", "dither", "shaped"],
     own: true,          // the reader can use a file or the microphone
     showHearing: true,  // mark the pitches ears hear best
-    leastBits: 6,       // with fewer, the moved noise is too big to fit
+    leastBits: 4,       // with fewer, the moved noise is far too big to fit
     state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.5, match: true, soft: false },
   },
   blind: {
