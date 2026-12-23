@@ -218,7 +218,8 @@ export class Playground {
   }
 }
 
-const fromSound = ({ sound, method, bits, dither, shaping = 1, at, soft = false }) => ({ sound, method, bits, dither, shaping, at, soft });
+const fromSound = ({ sound, method, bits, dither, shaping = 1, at, match = true, soft = false }) =>
+  ({ sound, method, bits, dither, shaping, at, match, soft });
 
 /** Another section's settings, as far as the playground has them. */
 function fromPicture({ picture = "gradient", left = "plain", right = "random", split = 0.5,

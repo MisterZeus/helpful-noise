@@ -189,6 +189,9 @@ waveform and frequency displays, and the stage 3 simulations.
 - **Sound safety.** Nothing plays until tapped. Start quiet, cap the volume,
   fade in and out, and play only one demo at a time. Volume starts at 50%. A
   sound takes one second to fade in when it starts, but swaps are quick.
+- **Match loudness** is on at first in every sound section. It only ever turns a
+  sound down, by A-weighted loudness over the whole sound (and through Soften highs
+  if that's on). It works like the volume, so the charts and the mistake don't change.
 - **Soften highs.** An optional low-pass filter at 10,000 Hz (fourth-order
   Butterworth), off at first so readers hear exactly what was rounded. It works on
   every version, the charts and the readout. Measured at 2-3 bits with A-weighting,

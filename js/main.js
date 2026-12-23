@@ -92,7 +92,7 @@ const SECTIONS = {
   hear: {
     type: SoundSection,
     versions: ["original", "plain", "dither"],
-    state: { sound: "fade", method: "plain", bits: 6, dither: 1, at: 0.25, volume: 0.5, soft: false },
+    state: { sound: "fade", method: "plain", bits: 6, dither: 1, at: 0.25, volume: 0.5, match: true, soft: false },
   },
   shaping: {
     type: SoundSection,
@@ -100,13 +100,13 @@ const SECTIONS = {
     own: true,          // the reader can use a file or the microphone
     showHearing: true,  // mark the pitches ears hear best
     leastBits: 6,       // with fewer, the moved noise is too big to fit
-    state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.5, soft: false },
+    state: { sound: "tune", method: "shaped", bits: 8, dither: 1, shaping: 1, at: 0.3, volume: 0.5, match: true, soft: false },
   },
   blind: {
     type: BlindTest,
     versions: ["plain", "dither", "shaped"],
     own: true,
-    state: { sound: "tune", method: "dither", bits: 4, dither: 1, shaping: 1, match: true, at: 0, volume: 0.5, soft: false },
+    state: { sound: "tune", method: "dither", bits: 4, dither: 1, shaping: 1, at: 0, volume: 0.5, match: true, soft: false },
   },
   // The machines start without their noise, so readers see the trouble first.
   thermometer: { type: ThermometerDemo, state: { temperature: 20.3, noise: 0, warming: false } },
@@ -121,7 +121,7 @@ const SECTIONS = {
       versions: ["original", "plain", "dither", "shaped"],
       own: true,
       showHearing: true,
-      state: { sound: "tune", method: "dither", bits: 8, dither: 1, shaping: 1, at: 0, volume: 0.5, soft: false },
+      state: { sound: "tune", method: "dither", bits: 8, dither: 1, shaping: 1, at: 0, volume: 0.5, match: true, soft: false },
     },
   },
 };
