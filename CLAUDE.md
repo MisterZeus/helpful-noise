@@ -5,7 +5,7 @@ Helpful Noise is a scrollable, interactive page that teaches dithering. Read
 decisions there. [README.md](README.md) has the code map.
 
 - No build step. Serve the folder (`python3 -m http.server`); ES modules don't load from `file://`.
-- Style, controls and conventions follow MisterZeus/colour-dots. Keep `abbr-tips.js`, `csp-report.js` and `controls.js` in step with it.
+- Style, controls and conventions follow MisterZeus/colour-dots. Keep `abbr-tips.js`, `address.js`, `csp-report.js` and `controls.js` in step with it.
 - Work in amounts of light (0-1, linear), not sRGB numbers, so the average of the dots matches the original.
 - Dots are whole screen pixels. Never let the browser resample a canvas.
 - The page has a strict Content-Security-Policy: no inline styles or scripts in HTML. Set styles from JS.

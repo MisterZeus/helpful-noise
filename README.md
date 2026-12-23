@@ -30,6 +30,7 @@ python3 -m http.server
 | `js/sound.js`, `js/player.js` | Making, rounding and measuring sound; playing and recording it |
 | `js/own-photo.js` | Keeps the reader's photo on their device for 24 hours |
 | `js/playground.js`, `js/share.js` | The playground, and its links |
+| `js/address.js` | The address bar, and staying put after a refresh |
 | `js/palettes.js` | Colour palettes, and rounding to them |
 | `js/methods.js` | Every way of rounding a picture, by name |
 | `js/patterns.js`, `js/blue-noise.js` | Bayer, halftone and blue-noise tiles |
