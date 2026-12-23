@@ -207,6 +207,8 @@ waveform and frequency displays, and the stage 3 simulations.
 
 ## 6. Testing
 
+`tests/check.py` covers most of these; README.md says how to run it.
+
 - The average light of a dithered picture matches the original within 1–2
   levels of 255.
 - Without dither, the rounded tone shows extra frequencies; with dither they
