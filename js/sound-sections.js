@@ -40,6 +40,15 @@ function tellRate() {
   }
 }
 
+// The new words can take another line, so change them before they scroll into view. On a
+// phone the pictures sit well below the text, and waiting for those would be too late.
+const nearText = new IntersectionObserver(entries => {
+  if (!entries.some(e => e.isIntersecting)) return;
+  nearText.disconnect();
+  tellRate();
+}, { rootMargin: "1000px" });
+document.querySelectorAll("[data-sample-rate]").forEach(e => nearText.observe(e));
+
 export class SoundSection extends Demo {
   build(stage) {
     const { versions, own: takesOwn } = this.config;
