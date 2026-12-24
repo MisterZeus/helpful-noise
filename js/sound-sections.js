@@ -199,7 +199,7 @@ export class SoundSection extends Demo {
       if (!this.playing) return;
       if (now - last > 90 && this.player.playing) {  // slow enough to read
         last = now;
-        this.state.at = +this.player.position().toFixed(3);  // as exact as a link can say
+        this.state.at = +this.player.heard().toFixed(3);  // as exact as a link can say
         this.controlFor.at.sync();
         this.draw();
       }

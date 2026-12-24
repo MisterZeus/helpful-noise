@@ -1,6 +1,7 @@
 // Playing and capturing sound. Only one sound plays at a time across the page,
 // nothing plays until the reader asks, and it never gets louder than CEILING.
 
+import { random } from "./dither.js";
 import { level, RATE, SECONDS, setRate, SOFT } from "./sound.js";
 
 const CEILING = 0.6;
@@ -39,6 +40,59 @@ function ready() {
   }
   if (context.state !== "running") context.resume();
   return context;
+}
+
+/**
+ * Some headphone adapters doze off in silence, and lose the start of the next sound. So
+ * while anything plays, a rumble too faint and low to hear goes out beside it. It's steady,
+ * whatever is chosen and wherever the volume is, so it can't give anything away.
+ */
+const HUM = 0.001;  // -60 dB: still more than nothing with the phone turned down by 40 dB
+let hum, resting;
+
+function makeHum(ctx) {
+  const n = ctx.sampleRate * 4, next = random(5), x = Float32Array.from({ length: n }, () => next() * 2 - 1);
+  const keep = Math.exp((-2 * Math.PI * 40) / ctx.sampleRate);  // smooths away all but the lowest pitches
+  for (let pass = 0; pass < 2; pass++) {
+    let y = 0;
+    for (let i = 0; i < n; i++) y = y * keep + x[i];  // a lap to settle, so that the loop has no seam
+    for (let i = 0; i < n; i++) x[i] = y = y * keep + x[i];
+    const middle = x.reduce((a, v) => a + v, 0) / n;
+    const size = Math.sqrt(x.reduce((a, v) => a + (v - middle) ** 2, 0) / n);
+    for (let i = 0; i < n; i++) x[i] = (x[i] - middle) / size;
+  }
+  const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
+  buffer.copyToChannel(x, 0);
+  return buffer;
+}
+
+let humBuffer;
+function keepAwake(ctx) {
+  clearTimeout(resting);
+  if (hum) return;
+  humBuffer ??= makeHum(ctx);
+  const source = ctx.createBufferSource(), gain = ctx.createGain();
+  source.buffer = humBuffer;
+  source.loop = true;
+  gain.gain.value = 0;
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(HUM, ctx.currentTime + 0.2);
+  source.connect(gain).connect(ctx.destination);
+  source.start();
+  hum = { source, gain };
+}
+
+/** Stop it soon, unless something else starts first. */
+function letRest() {
+  clearTimeout(resting);
+  resting = setTimeout(() => {
+    if (!hum) return;
+    const { source, gain } = hum, t = context.currentTime;
+    hum = null;
+    gain.gain.setValueAtTime(HUM, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.2);
+    source.stop(t + 0.2);
+  }, 1000);
 }
 
 export class Player {
@@ -84,12 +138,14 @@ export class Player {
 
   /**
    * Start, or swap to other samples at the same moment. `from` is 0–1.
-   * Starting fades in gently. Swaps and jumps are quick, and join in with a
+   * Starting fades in gently, a little before `from`, so that the moment asked for is
+   * heard in full. Swaps and jumps are quick, and join in with a
    * fade that's still under way. `turn` scales the sound, to match loudness.
    */
   play(samples, from, starting = false, turn = 1) {
     const ctx = ready();
     if (!this.out) this.connect(ctx);
+    keepAwake(ctx);
     // Copied first, as it takes time and everything after this is against the clock.
     const buffer = ctx.createBuffer(1, samples.length, RATE);
     buffer.copyToChannel(samples, 0);
@@ -103,7 +159,8 @@ export class Player {
       this.fade.gain.linearRampToValueAtTime(1, t + FADE_IN);
       this.fade.connect(this.input);
     }
-    const at = carryOn ? this.position(t) : from;
+    if (!carryOn) this.length = buffer.length / RATE;
+    const at = carryOn ? this.position(t) : starting ? Math.max(0, from - FADE_IN / this.length) : from;
     this.length = buffer.length / RATE;
     const offset = Math.round(at * buffer.length) % buffer.length;  // a whole sample, so that both sounds line up
     this.source = ctx.createBufferSource();
@@ -141,7 +198,14 @@ export class Player {
   /** How far through, 0–1, now or at a time to come. */
   position(t = context.currentTime) { return (((t - this.zero) / this.length) % 1 + 1) % 1; }
 
-  silence() { if (this.source) this.end(); }
+  /** How far through the reader is hearing, 0–1. Wireless headphones can be a good way behind. */
+  heard() { return this.position(Math.max(this.begins, context.currentTime - (context.outputLatency || 0))); }
+
+  silence() {
+    if (!this.source) return;
+    this.end();
+    letRest();
+  }
 
   /**
    * Fade out what's playing, and say when the next sound should start. Its fade in is the
