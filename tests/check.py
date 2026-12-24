@@ -275,10 +275,9 @@ LISTEN = """(() => {
   const connect = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (to, ...rest) {
     if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
-    if (!window.meter) {
-      window.meter = this.context.createAnalyser();
-      connect.call(meter, to);
-    }
+    if (window.meter) return connect.call(this, to, ...rest);  // the hum, which comes second
+    window.meter = this.context.createAnalyser();
+    connect.call(meter, to);
     return connect.call(this, meter);
   };
   window.level = () => {
@@ -387,6 +386,45 @@ def device_sample_rates(b):
 
 
 @check
+def nothing_goes_missing(b):
+    """The moment asked for is heard in full, and a faint, low hum keeps headphone adapters awake while something plays."""
+    page = b.open(bypass_csp=True)
+    page.mouse.click(5, 5)
+    found = page.evaluate("""async () => {
+      const ears = [], connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (to, ...rest) {
+        if (to === this.context.destination) {
+          const ear = this.context.createAnalyser(); ear.fftSize = 32768; connect.call(this, ear); ears.push(ear);
+        }
+        return connect.call(this, to, ...rest);
+      };
+      const { Player, useDeviceRate } = await import('./js/player.js'); useDeviceRate(); const RATE = (await import('./js/sound.js')).RATE;
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const read = i => { const x = new Float32Array(32768); ears[i].getFloatTimeDomainData(x); return x; };
+      const most = x => x.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+      const burst = new Float32Array(RATE * 8);  // silent but for a tenth of a second, 3 seconds in
+      for (let i = 0; i < RATE / 10; i++) burst[RATE * 3 + i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / RATE);
+      const player = new Player(() => {});
+      player.setVolume(1);
+      player.play(burst, 3 / 8, true);
+      await wait(1350);
+      const heard = most(read(0));
+      player.play(burst, 0);  // a switch must not start a second hum
+      const x = read(1), rms = 20 * Math.log10(Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length));
+      let gap = 0, run = 0;  // the longest stretch of zeros in 16 bits, with a phone turned down by 40 dB
+      for (const v of x) { run = Math.round(v * 327.67) ? 0 : run + 1; gap = Math.max(gap, run / RATE); }
+      let rough = 0; for (let i = 1; i < x.length; i++) rough = Math.max(rough, Math.abs(x[i] - x[i - 1]));
+      player.silence();
+      await wait(2300);
+      return { heard, count: ears.length, rms, gap, rough, after: most(read(1)) };
+    }""")
+    assert found["heard"] > 0.27, f"the fade in swallowed the moment asked for: {found}"
+    assert found["count"] == 2 and -64 < found["rms"] < -56 and found["gap"] < 0.25, found
+    assert found["rough"] < 1e-4, f"it hisses, so it might be heard: {found}"
+    assert found["after"] == 0, f"it should stop: {found}"
+
+
+@check
 def switching_is_seamless(b):
     """Swap a pure tone for itself, slowly and fast. Any click, dip or slip in time shows up as something that isn't the tone."""
     page = b.open(bypass_csp=True)
@@ -394,7 +432,7 @@ def switching_is_seamless(b):
     worst, loud = page.evaluate("""async () => {
       let ear; const connect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (to, ...rest) {
-        if (to === this.context.destination) {
+        if (to === this.context.destination && !ear) {  // the sound comes first, then the hum
           ear = this.context.createAnalyser(); ear.fftSize = 32768; connect.call(this, ear);
         }
         return connect.call(this, to, ...rest);
