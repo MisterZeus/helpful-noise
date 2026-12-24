@@ -178,7 +178,8 @@ waveform and frequency displays, and the stage 3 simulations.
   Say so beside the button. Ask for the microphone only when tapped, and never
   play it back live, to avoid feedback.
 - **Sound maths** (`js/sound.js`): the device's own sample rate, read when the first
-  sound section comes near and named in the text (rates above 96,000 Hz are
+  sound section comes near and named in the text before that text is on screen, so nothing
+  jumps (rates above 96,000 Hz are
   halved). Triangular dither two steps wide. The nine-tap noise shaper is worked
   out for that rate from the hearing curve, and may raise the noise by 12 dB at most.
   "As ears hear it" weighs the mistake by the threshold of hearing (Terhardt,

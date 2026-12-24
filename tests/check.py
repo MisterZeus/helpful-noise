@@ -377,6 +377,11 @@ def device_sample_rates(b):
         same(page.text_content("#hear [data-out=rate]"), f"{used:,} Hz", f"rate used on a {device} Hz device")
         assert f"{device:,}" in page.text_content("[data-sample-rate]"), "the text should name the device's rate"
         page.close()
+    page = b.open()
+    page.evaluate("scrollTo(0, document.querySelector('[data-sample-rate]').getBoundingClientRect().top + scrollY - innerHeight - 500)")
+    page.wait_for_timeout(500)
+    assert "Most devices" not in page.text_content("[data-sample-rate]"), "the rate should be filled in before the text is on screen, or the page jumps"
+    page.close()
     page = b.open("#hear", script="window.AudioContext = undefined", wait=2000)
     same(page.text_content("#hear [data-out=rate]"), "44,100 Hz", "rate with no sound at all")
 
