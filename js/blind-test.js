@@ -10,6 +10,7 @@ import { BITS, MATCH, SoundSection } from "./sound-sections.js";
 import { loudness, RATE, SOUNDS, VERSIONS } from "./sound.js";
 
 const GOES = 8, LIMIT = 2, HARDEST = 16;
+const DOUBLE_TAP = 400;  // ms: a second tap this soon after an answer isn't about the new X
 const MOST_CUT = 0.1;  // never turn one down by more than 20 dB to match
 
 export class BlindTest extends SoundSection {
@@ -54,6 +55,7 @@ export class BlindTest extends SoundSection {
       this.say("Level restarted.");
     });
     this.best = 0;
+    this.hearing = "a";
     this.restart();
   }
 
@@ -81,6 +83,7 @@ export class BlindTest extends SoundSection {
 
   hear(name) {
     this.hearing = name;
+    this.carriedOn = 0;
     if (name === "x") this.heardX = true;
     if (this.playing) this.player.play(this.current(), this.state.at);
     else this.play();
@@ -94,10 +97,14 @@ export class BlindTest extends SoundSection {
 
   // --- the test ------------------------------------------------------------------
 
+  /** Pick a new X. The reader stays on whichever sound they chose, so X may carry straight on as the new one. */
   next() {
     this.x = Math.random() < 0.5 ? "a" : "b";
-    this.hearing = "a";
-    this.heardX = false;
+    const onX = this.hearing === "x";
+    this.heardX = onX && !!this.playing;
+    this.carriedOn = onX ? performance.now() : 0;
+    // Swap even if X is the same as before: not swapping would give it away.
+    if (this.heardX) this.player.play(this.current(), this.state.at);
   }
 
   restart() {
@@ -105,7 +112,6 @@ export class BlindTest extends SoundSection {
     this.over = false;
     this.next();
     this.say("");
-    if (this.playing) this.player.play(this.current(), this.state.at);
     this.schedule();
   }
 
@@ -113,6 +119,7 @@ export class BlindTest extends SoundSection {
 
   answer(name) {
     if (this.over) return this.say("This level is finished. Press Restart level, or choose another number of bits.");
+    if (performance.now() - this.carriedOn < DOUBLE_TAP) return;
     if (!this.heardX) return this.say("Listen to X first.");
     const right = name === this.x, { bits } = this.state;
     const was = `${right ? "Right" : "Wrong"}: X was ${this.x.toUpperCase()}.`;
@@ -135,9 +142,8 @@ export class BlindTest extends SoundSection {
         this.say(`${passed} Now try ${bits + 2}.`);
         return;
       }
-    } else this.say(was);
+    } else this.say(`${was} Now there's a new X.`);
     this.next();
-    if (this.playing) this.player.play(this.current(), this.state.at);
     this.schedule();
   }
 
@@ -153,6 +159,7 @@ export class BlindTest extends SoundSection {
   loadState(partial) {
     super.loadState(partial);
     this.best = 0;
+    this.hearing = "a";
     this.restart();
   }
 

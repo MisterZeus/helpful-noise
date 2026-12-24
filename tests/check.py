@@ -382,6 +382,40 @@ def device_sample_rates(b):
 
 
 @check
+def switching_is_seamless(b):
+    """Swap a pure tone for itself, slowly and fast. Any click, dip or slip in time shows up as something that isn't the tone."""
+    page = b.open(bypass_csp=True)
+    page.mouse.click(5, 5)
+    worst, loud = page.evaluate("""async () => {
+      let ear; const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (to, ...rest) {
+        if (to === this.context.destination) {
+          ear = this.context.createAnalyser(); ear.fftSize = 32768; connect.call(this, ear);
+        }
+        return connect.call(this, to, ...rest);
+      };
+      const { Player, useDeviceRate } = await import('./js/player.js'); useDeviceRate(); const RATE = (await import('./js/sound.js')).RATE;
+      const wait = ms => new Promise(r => setTimeout(r, ms)), n = RATE * 2, w = 2 * Math.PI * 440 / RATE;
+      const tone = Float32Array.from({ length: n }, (_, i) => 0.5 * Math.sin(w * i));
+      const player = new Player(() => {});
+      player.setVolume(1);
+      player.play(tone, 0, true);
+      await wait(1500);
+      for (const ms of [100, 60, 35, 20, 12, 5, 0, 0, 25, 90]) { player.play(tone, 0.3); await wait(ms); }
+      const x = new Float32Array(32768); ear.getFloatTimeDomainData(x);
+      player.silence();
+      let worst = 0, loud = 0;  // a pure tone obeys x[i] = 2 cos(w) x[i-1] - x[i-2]
+      for (let i = 2; i < x.length; i++) {
+        worst = Math.max(worst, Math.abs(x[i] - 2 * Math.cos(w) * x[i - 1] + x[i - 2]));
+        loud = Math.max(loud, Math.abs(x[i]));
+      }
+      return [worst / loud, loud];
+    }""")
+    assert loud > 0.2, f"nothing was heard: {loud}"
+    assert worst < 2e-5, f"a switch can be heard: {worst:.1e} of the tone"
+
+
+@check
 def blind_test(b):
     notes = """(() => { window.played = []; const copy = AudioBuffer.prototype.copyToChannel;
       AudioBuffer.prototype.copyToChannel = function (d, n) { played.push(d); return copy.call(this, d, n); };
@@ -402,6 +436,26 @@ def blind_test(b):
         answer("a")
         assert f"X was {truth}." in verdict(), f"X was really {truth}: {verdict()}"
         restart()
+
+    chosen = lambda: page.get_attribute("#blind [data-hear][aria-pressed=true]", "data-hear")
+    for name in "ba":  # answering leaves the reader where they were
+        hear("x")
+        hear(name)
+        answer("a")
+        page.wait_for_timeout(100)
+        same(chosen(), name, "chosen after an answer")
+    restart()
+    hear("x")
+    count = page.evaluate("played.length")
+    page.dblclick("#blind [data-answer=a]")
+    page.wait_for_timeout(500)
+    given = page.locator("#blind .score li.right, #blind .score li.wrong").count()
+    same((chosen(), given), ("x", 1), "after a double-tap on X")
+    same(page.evaluate("played.length"), count + 1, "sounds started: the new X should always be swapped in")
+    carried = page.evaluate("played.at(-1) === was_a ? 'A' : 'B'")
+    answer("a")
+    assert f"X was {carried}." in verdict(), f"X carried on as {carried}: {verdict()}"
+    restart()
 
     page.evaluate("force = 0.1")  # X is now always A
     restart()

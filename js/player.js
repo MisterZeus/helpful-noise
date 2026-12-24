@@ -5,6 +5,7 @@ import { level, RATE, SECONDS, setRate, SOFT } from "./sound.js";
 
 const CEILING = 0.6;
 const FADE = 0.02;  // seconds: long enough to hide clicks
+const LEAD = 0.03;  // seconds ahead that changes are planned
 const FADE_IN = 1;  // seconds, when a sound starts
 
 let context, stopOther;
@@ -89,28 +90,35 @@ export class Player {
   play(samples, from, starting = false, turn = 1) {
     const ctx = ready();
     if (!this.out) this.connect(ctx);
+    // Copied first, as it takes time and everything after this is against the clock.
+    const buffer = ctx.createBuffer(1, samples.length, RATE);
+    buffer.copyToChannel(samples, 0);
+    const carryOn = this.playing, t = this.end();
     if (starting) {
       if (stopOther && stopOther !== this.onStop) stopOther();
       stopOther = this.onStop;
       this.fade = ctx.createGain();
-      this.fade.gain.setValueAtTime(0, ctx.currentTime);
-      this.fade.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN);
+      this.fade.gain.value = 0;
+      this.fade.gain.setValueAtTime(0, t);
+      this.fade.gain.linearRampToValueAtTime(1, t + FADE_IN);
       this.fade.connect(this.input);
     }
-    const at = this.playing ? this.position() : from;
-    this.silence();
-    const buffer = ctx.createBuffer(1, samples.length, RATE);
-    buffer.copyToChannel(samples, 0);
-    this.length = samples.length / RATE;
+    const at = carryOn ? this.position(t) : from;
+    this.length = buffer.length / RATE;
+    const offset = Math.round(at * buffer.length) % buffer.length;  // a whole sample, so that both sounds line up
     this.source = ctx.createBufferSource();
     this.source.buffer = buffer;
     this.source.loop = true;
     this.gain = ctx.createGain();
-    this.gain.gain.setValueAtTime(0, ctx.currentTime);
-    this.gain.gain.linearRampToValueAtTime(turn, ctx.currentTime + FADE);
+    this.gain.gain.value = 0;
+    this.gain.gain.setValueAtTime(0, t);
+    this.gain.gain.linearRampToValueAtTime(turn, t + FADE);
     this.source.connect(this.gain).connect(this.fade);
-    this.source.start(0, at * this.length);
-    this.zero = ctx.currentTime - at * this.length;
+    this.source.start(t, offset / RATE);
+    this.zero = t - offset / RATE;
+    this.begins = t;
+    this.free = t + FADE;
+    this.full = turn;
   }
 
   // Squared, because hearing isn't linear: halfway then sounds about half as loud.
@@ -130,16 +138,33 @@ export class Player {
 
   ease(node, to) { node?.gain.setTargetAtTime(to, context.currentTime, 0.02); }
 
-  /** How far through, 0–1. */
-  position() { return (((context.currentTime - this.zero) / this.length) % 1 + 1) % 1; }
+  /** How far through, 0–1, now or at a time to come. */
+  position(t = context.currentTime) { return (((t - this.zero) / this.length) % 1 + 1) % 1; }
 
-  silence() {
-    if (!this.source) return;
-    const now = context.currentTime;
-    this.gain.gain.cancelScheduledValues(now);
-    this.gain.gain.setTargetAtTime(0, now, FADE / 4);
-    this.source.stop(now + FADE * 2);
+  silence() { if (this.source) this.end(); }
+
+  /**
+   * Fade out what's playing, and say when the next sound should start. Its fade in is the
+   * mirror image of this fade out, so the two always add up. Times are on an exact sample,
+   * and a little ahead, so that both are in place before the browser gets there. A crossfade
+   * always finishes before the next one starts, so there are never three sounds at once.
+   */
+  end() {
+    const soon = Math.ceil((context.currentTime + LEAD) * context.sampleRate) / context.sampleRate;
+    const { source, begins } = this;
     this.source = null;
+    if (source && begins > soon) {  // it hasn't started, so the next sound can take its place
+      source.stop();
+      return (this.free = begins);
+    }
+    const t = Math.max(soon, this.free ?? 0);
+    if (source) {
+      const { gain } = this.gain;
+      gain.setValueAtTime(this.full, t);
+      gain.linearRampToValueAtTime(0, t + FADE);
+      source.stop(t + FADE);
+    }
+    return (this.free = t);
   }
 }
 

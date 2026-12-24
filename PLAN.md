@@ -190,6 +190,11 @@ waveform and frequency displays, and the stage 3 simulations.
   give X away. Loudness is matched with A-weighting over the whole sound, always by
   turning the louder one down. It doesn't play ultrasonic tones: loud sounds nobody
   can hear are a risk to ears and speakers.
+  Answering doesn't change which sound is chosen (since 2026-12-24), so X can carry on as the new X. It's swapped even
+  when it's the same sound, because not swapping would give it away. A double-tap counts as one answer.
+- **Switching sounds** (`js/player.js`, the same in Sound, Squeezed). Switches are true crossfades (since 2026-12-24): the old sound's
+  fade out mirrors the new one's fade in, both start on the same exact sample, and each
+  crossfade finishes before the next starts. Quicker taps replace the one that's waiting. `switching_is_seamless` swaps a tone for itself and listens for anything that isn't the tone.
 - **Machines** (`js/machine-maths.js`) are simulated a whole run at a time, in a few
   milliseconds. The gyro is Adler's equation with a shake that varies at random.
   The dial has stick-slip friction on a springy shaft. Both are to scale with
