@@ -149,6 +149,20 @@ def page_structure(b):
 
 
 @check
+def sliders_say_what_they_show(b):
+    """Screen readers should hear the value on show, not the slider's own position."""
+    page = b.open()
+    scroll_through(page)
+    wrong = """() => [...document.querySelectorAll('input[type=range]')].filter(i =>
+      i.getAttribute('aria-valuetext') !== i.parentElement.querySelector('output').textContent).map(i => i.id)"""
+    assert page.locator("input[type=range]").count() > 20 and not page.evaluate(wrong), page.evaluate(wrong)
+    page.evaluate("""() => document.querySelectorAll('input[type=range]').forEach(i => {
+      i.value = (+i.min + +i.max) / 2; i.dispatchEvent(new Event('input')); })""")
+    page.wait_for_timeout(1500)
+    assert not page.evaluate(wrong), page.evaluate(wrong)
+
+
+@check
 def terms_explained_by_touch(b):
     page = b.open("#playground?m=sound&v=shaped&b=4", has_touch=True, is_mobile=True)
     for section in ("#hear", "#shaping", "#blind", "#panel-sound"):
